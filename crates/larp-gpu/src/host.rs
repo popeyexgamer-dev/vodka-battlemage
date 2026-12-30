@@ -2399,7 +2399,7 @@ fn create(usage: HostUse) -> Result<Host, DeviceFailure> {
         if let Some(programs) = larp_shader::emit::kills_go_on_elsewhere() {
             tracing::warn!(
                 programs,
-                "LARP_KILLS_GO_ON: not applied: it is for AMD cards, and this host is not one"
+                "LARP_KILLS_GO_ON: not applied: it is for AMD and Intel cards, and this host is neither"
             );
         }
         let unread = larp_shader::emit::kills_go_on_unread();

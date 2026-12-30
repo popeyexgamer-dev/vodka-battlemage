@@ -794,7 +794,8 @@ fn translate_built(c: &Container, native: &NativeProgram, p: &ir::Program) -> Re
         return structure::without_live_quads(|| translate_structured(c, native, p));
     }
     if no_live_quads() {
-        if kills_go_on_takes(kills_go_on(), lower::host_is_amd(), kills_go_on_default(), by_hash::hash(c))
+        let kills_go_on_host = lower::host_is_amd() || lower::host_is_intel();
+        if kills_go_on_takes(kills_go_on(), kills_go_on_host, kills_go_on_default(), by_hash::hash(c))
             && !structure::live_quad_sources(p).is_empty()
         {
             // Every lane goes on past the kills; a program that does not translate so leaves
@@ -961,10 +962,10 @@ fn kills_go_on_takes(asked: &KillsGoOn, host: bool, default: bool, hash: u64) ->
 }
 
 /// Whether `LARP_KILLS_GO_ON` unset takes programs on this host ([`kills_go_on_default_for`]).
-/// The host's vendor and family are read at each call (`set_host_amd`, `set_host_rdna2`, when
-/// the host device is made), not kept.
+/// The host's vendor and family are read at each call (`set_host_amd`, `set_host_intel`, `set_host_rdna2`,
+/// when the host device is made), not kept.
 fn kills_go_on_default() -> bool {
-    kills_go_on_default_for(lower::host_is_amd(), lower::host_is_rdna2())
+    kills_go_on_default_for(lower::host_is_amd(), lower::host_is_rdna2()) || lower::host_is_intel()
 }
 
 /// [`kills_go_on_default`] of a host by its vendor and whether it is an RX 6000 card: on for
@@ -995,11 +996,12 @@ pub fn kills_go_on_unread() -> &'static [String] {
 /// no translation ([`kills_go_on_key_of`]), so the keys of the hosts and runs it changes
 /// nothing for stay as they were.
 pub fn kills_go_on_key() -> Option<String> {
-    kills_go_on_key_of(no_live_quads(), kills_go_on(), lower::host_is_amd(), kills_go_on_default())
+    let kills_go_on_host = lower::host_is_amd() || lower::host_is_intel();
+    kills_go_on_key_of(no_live_quads(), kills_go_on(), kills_go_on_host, kills_go_on_default())
 }
 
 /// [`kills_go_on_key`] of the switches as read (`no_live`: [`no_live_quads`], `asked`:
-/// `LARP_KILLS_GO_ON`) on a host (`host`: an AMD card; `default`: [`kills_go_on_default`]).
+/// `LARP_KILLS_GO_ON`) on a host (`host`: an AMD or Intel card; `default`: [`kills_go_on_default`]).
 /// The form is for programs [`no_live_quads`] takes ([`translate_built`]), so the key has
 /// nothing of the switch where it takes none of them: with `0`, on another card
 /// ([`kills_go_on_elsewhere`]), with `LARP_NO_LIVE_QUADS` off, and unset on an RX 6000 card.
@@ -1010,10 +1012,12 @@ fn kills_go_on_key_of(no_live: bool, asked: &KillsGoOn, host: bool, default: boo
     asked.key(default)
 }
 
-/// `LARP_KILLS_GO_ON` as set on a host that does not take it (no AMD card): for the log, so
+/// `LARP_KILLS_GO_ON` as set on a host that does not take it (neither AMD nor Intel card): for the log, so
 /// that a switch that changes nothing there says so.
 pub fn kills_go_on_elsewhere() -> Option<String> {
-    (!lower::host_is_amd()).then(|| kills_go_on().key(false)).flatten()
+    (!(lower::host_is_amd() || lower::host_is_intel()))
+        .then(|| kills_go_on().key(false))
+        .flatten()
 }
 
 thread_local! {
