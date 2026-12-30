@@ -30,7 +30,7 @@ Szczegóły: [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) oraz [THIRD_PART
 
 ## 🚀 Szybki start (3 kroki)
 
-1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v1.0.5.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v1.0.6.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Zainstaluj:** Uruchom instalator (instaluje się w katalogu użytkownika `%LOCALAPPDATA%\VodkaBattlemage`, bez uprawnień administratora).
 3. **Graj:**
    - Uruchom **Vodka Battlemage** z Pulpitu lub Menu Start.

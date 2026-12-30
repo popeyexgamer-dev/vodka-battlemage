@@ -79,6 +79,9 @@ struct VodkaBattlemageApp {
     status_error: Option<String>,
     save_status_ok: Option<String>,
     save_status_err: Option<String>,
+    gfx_reset_ok: Option<String>,
+    gfx_reset_err: Option<String>,
+    diag_copied_until: Option<std::time::Instant>,
     show_licenses: bool,
     logo_tex: Option<egui::TextureHandle>,
     simulate_update: bool,
@@ -119,6 +122,9 @@ impl VodkaBattlemageApp {
             status_error: None,
             save_status_ok: None,
             save_status_err: None,
+            gfx_reset_ok: None,
+            gfx_reset_err: None,
+            diag_copied_until: None,
             show_licenses: false,
             logo_tex,
             simulate_update,
@@ -632,8 +638,17 @@ impl eframe::App for VodkaBattlemageApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        if self.update_rx.is_some() || self.install_rx.is_some() || self.self_update_rx.is_some() {
+        if self.update_rx.is_some()
+            || self.install_rx.is_some()
+            || self.self_update_rx.is_some()
+            || self.diag_copied_until.is_some()
+        {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
+        if let Some(until) = self.diag_copied_until {
+            if std::time::Instant::now() >= until {
+                self.diag_copied_until = None;
+            }
         }
 
         let s = strings(self.lang);
@@ -700,41 +715,50 @@ impl eframe::App for VodkaBattlemageApp {
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        match &self.update_state {
-                            UpdateState::Checking => {
-                                ui.label(
-                                    egui::RichText::new(s.update_checking)
-                                        .size(11.5)
-                                        .color(egui::Color32::from_rgb(150, 165, 185)),
-                                );
-                            }
-                            UpdateState::UpToDate => {
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "{} (v{APP_VERSION})",
-                                        s.update_up_to_date
-                                    ))
-                                    .size(11.5)
-                                    .color(egui::Color32::from_rgb(95, 205, 130)),
-                                );
-                            }
-                            UpdateState::Available { latest_version, .. } => {
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "{} {latest_version}",
-                                        s.update_banner_prefix
-                                    ))
+                        if self.diag_copied_until.is_some() {
+                            ui.label(
+                                egui::RichText::new(s.diag_copied)
                                     .size(11.5)
                                     .strong()
-                                    .color(egui::Color32::from_rgb(255, 90, 95)),
-                                );
-                            }
-                            UpdateState::Failed(_) => {
-                                ui.label(
-                                    egui::RichText::new(s.update_failed)
+                                    .color(egui::Color32::from_rgb(95, 220, 140)),
+                            );
+                        } else {
+                            match &self.update_state {
+                                UpdateState::Checking => {
+                                    ui.label(
+                                        egui::RichText::new(s.update_checking)
+                                            .size(11.5)
+                                            .color(egui::Color32::from_rgb(150, 165, 185)),
+                                    );
+                                }
+                                UpdateState::UpToDate => {
+                                    ui.label(
+                                        egui::RichText::new(format!(
+                                            "{} (v{APP_VERSION})",
+                                            s.update_up_to_date
+                                        ))
                                         .size(11.5)
-                                        .color(egui::Color32::from_rgb(210, 165, 90)),
-                                );
+                                        .color(egui::Color32::from_rgb(95, 205, 130)),
+                                    );
+                                }
+                                UpdateState::Available { latest_version, .. } => {
+                                    ui.label(
+                                        egui::RichText::new(format!(
+                                            "{} {latest_version}",
+                                            s.update_banner_prefix
+                                        ))
+                                        .size(11.5)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(255, 90, 95)),
+                                    );
+                                }
+                                UpdateState::Failed(_) => {
+                                    ui.label(
+                                        egui::RichText::new(s.update_failed)
+                                            .size(11.5)
+                                            .color(egui::Color32::from_rgb(210, 165, 90)),
+                                    );
+                                }
                             }
                         }
 
@@ -744,6 +768,15 @@ impl eframe::App for VodkaBattlemageApp {
                             }
                             if ui.small_button(s.github_btn).clicked() {
                                 open_url(&format!("https://github.com/{}", updater::GITHUB_REPO));
+                            }
+                            if ui.small_button(s.logs_btn).clicked() {
+                                open_data_logs_folder();
+                            }
+                            if ui.small_button(s.copy_diag_btn).clicked() {
+                                let report = self.build_diagnostics_markdown();
+                                ctx.copy_text(report);
+                                self.diag_copied_until =
+                                    Some(std::time::Instant::now() + std::time::Duration::from_secs(4));
                             }
                             if ui.small_button(s.update_check_btn).clicked() {
                                 self.start_update_check();
@@ -935,12 +968,25 @@ impl eframe::App for VodkaBattlemageApp {
                                     egui::RichText::new(s.gpu_label)
                                         .color(egui::Color32::from_rgb(160, 175, 195)),
                                 );
-                                let gpu_text = format!(
-                                    "{} ({:.1} GB VRAM)",
-                                    self.hw.gpu_name,
+                                let mut gpu_meta = vec![format!(
+                                    "{:.1} GB VRAM",
                                     self.hw.vram_mb as f64 / 1024.0
-                                );
-                                let gpu_col = if self.hw.is_battlemage() {
+                                )];
+                                if let Some(drv) = &self.hw.driver_version {
+                                    gpu_meta.push(format!("{} {drv}", s.driver_label));
+                                }
+                                if let Some(rebar) = self.hw.rebar_supported {
+                                    gpu_meta.push(
+                                        if rebar { s.rebar_on } else { s.rebar_off }.to_string(),
+                                    );
+                                }
+                                let gpu_text =
+                                    format!("{} ({})", self.hw.gpu_name, gpu_meta.join(" • "));
+                                let gpu_col = if self.hw.has_disabled_rebar_on_intel()
+                                    || self.hw.has_old_intel_driver()
+                                {
+                                    egui::Color32::from_rgb(245, 195, 90)
+                                } else if self.hw.is_battlemage() {
                                     egui::Color32::from_rgb(90, 230, 160)
                                 } else {
                                     egui::Color32::WHITE
@@ -952,10 +998,9 @@ impl eframe::App for VodkaBattlemageApp {
                                     egui::RichText::new(s.cpu_label)
                                         .color(egui::Color32::from_rgb(160, 175, 195)),
                                 );
-                                let threads_word = if self.lang == Lang::Pl { "wątków" } else { "threads" };
                                 ui.label(format!(
-                                    "{} ({} {threads_word})",
-                                    self.hw.cpu_name, self.hw.cpu_threads
+                                    "{} ({} {})",
+                                    self.hw.cpu_name, self.hw.cpu_threads, s.threads_word
                                 ));
                                 ui.end_row();
 
@@ -963,7 +1008,18 @@ impl eframe::App for VodkaBattlemageApp {
                                     egui::RichText::new(s.ram_label)
                                         .color(egui::Color32::from_rgb(160, 175, 195)),
                                 );
-                                ui.label(format!("{:.1} GB", self.hw.ram_mb as f64 / 1024.0));
+                                let ram_col = if self.hw.has_low_ram() {
+                                    egui::Color32::from_rgb(245, 195, 90)
+                                } else {
+                                    egui::Color32::from_rgb(220, 230, 240)
+                                };
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "{:.1} GB",
+                                        self.hw.ram_mb as f64 / 1024.0
+                                    ))
+                                    .color(ram_col),
+                                );
                                 ui.end_row();
 
                                 ui.label(
@@ -984,6 +1040,38 @@ impl eframe::App for VodkaBattlemageApp {
                                 );
                                 ui.end_row();
                             });
+
+                        let mut warnings: Vec<&'static str> = Vec::new();
+                        if self.hw.has_disabled_rebar_on_intel() {
+                            warnings.push(s.warn_rebar_off);
+                        }
+                        if self.hw.has_old_intel_driver() {
+                            warnings.push(s.warn_old_driver);
+                        }
+                        if self.hw.has_low_ram() {
+                            warnings.push(s.warn_low_ram);
+                        }
+                        if !warnings.is_empty() {
+                            ui.add_space(6.0);
+                            egui::Frame::NONE
+                                .fill(egui::Color32::from_rgb(56, 42, 16))
+                                .stroke(egui::Stroke::new(
+                                    1.0_f32,
+                                    egui::Color32::from_rgb(230, 175, 65),
+                                ))
+                                .corner_radius(egui::CornerRadius::same(6))
+                                .inner_margin(egui::Margin::symmetric(8, 6))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    for w in warnings {
+                                        ui.label(
+                                            egui::RichText::new(w)
+                                                .size(11.5)
+                                                .color(egui::Color32::from_rgb(255, 220, 130)),
+                                        );
+                                    }
+                                });
+                        }
                     });
 
                     ui.add_space(10.0);
@@ -1192,6 +1280,30 @@ impl eframe::App for VodkaBattlemageApp {
                                         }
                                     }
                                 });
+
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.button(s.reset_gfx_btn).clicked() {
+                                    self.gfx_reset_ok = None;
+                                    self.gfx_reset_err = None;
+                                    match reset_recommended_intel_settings() {
+                                        Ok(Some(bak)) => {
+                                            self.gfx_reset_ok = Some(format!(
+                                                "{} {bak}",
+                                                s.reset_gfx_backup
+                                            ));
+                                        }
+                                        Ok(None) => {
+                                            self.gfx_reset_ok = Some(s.reset_gfx_ok.to_string());
+                                        }
+                                        Err(e) => {
+                                            self.gfx_reset_err = Some(format!(
+                                                "{} {e}",
+                                                s.reset_gfx_err
+                                            ));
+                                        }
+                                    }
+                                }
+                            });
                         });
 
                         ui.add_space(4.0);
@@ -1200,6 +1312,22 @@ impl eframe::App for VodkaBattlemageApp {
                                 .size(11.5)
                                 .color(egui::Color32::from_rgb(95, 215, 135)),
                         );
+                        if let Some(ok_msg) = &self.gfx_reset_ok {
+                            ui.add_space(3.0);
+                            ui.label(
+                                egui::RichText::new(ok_msg)
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(120, 225, 255)),
+                            );
+                        }
+                        if let Some(err_msg) = &self.gfx_reset_err {
+                            ui.add_space(3.0);
+                            ui.label(
+                                egui::RichText::new(err_msg)
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(255, 130, 130)),
+                            );
+                        }
 
                         if changed {
                             save_config(&self.cfg);
@@ -1421,23 +1549,7 @@ fn save_config(cfg: &LauncherConfig) {
     }
 }
 
-/// Seeds a tuned Intel Arc B580 / B570 `settings.ini` on fresh installations
-/// so first-time users get smooth performance and clean water/glass reflections
-/// out of the box. Never overwrites an existing user `settings.ini`.
-fn seed_default_intel_settings_if_missing() {
-    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
-        return;
-    };
-    let dir = PathBuf::from(local)
-        .join("larp")
-        .join("data")
-        .join("7952987A");
-    let path = dir.join("settings.ini");
-    if path.exists() {
-        return;
-    }
-    let _ = std::fs::create_dir_all(&dir);
-    let content = "\
+const RECOMMENDED_INTEL_SETTINGS_INI: &str = "\
 [picture]
 display_mode = borderless
 frame_rate = 60
@@ -1492,8 +1604,133 @@ vehicle_hd_count = 1
 volumetrics_lighting_quality = low
 water_reflection_res_x = 1024
 water_reflection_res_y = 512
+vrs_enabled = default
 ";
-    let _ = std::fs::write(path, content);
+
+fn title_data_dir() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|local| PathBuf::from(local).join("larp").join("data").join("7952987A"))
+}
+
+/// Seeds a tuned Intel Arc B580 / B570 `settings.ini` on fresh installations
+/// so first-time users get smooth performance and clean water/glass reflections
+/// out of the box. Never overwrites an existing user `settings.ini`.
+fn seed_default_intel_settings_if_missing() {
+    let Some(dir) = title_data_dir() else {
+        return;
+    };
+    let path = dir.join("settings.ini");
+    if path.exists() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(path, RECOMMENDED_INTEL_SETTINGS_INI);
+}
+
+/// Restores the verified stable Intel Arc `settings.ini`, automatically backing
+/// up any existing file to `settings.ini.bak_<unix_ts>` first.
+fn reset_recommended_intel_settings() -> Result<Option<String>, String> {
+    let dir = title_data_dir().ok_or_else(|| "LOCALAPPDATA is not set".to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("settings.ini");
+    let mut backup_name = None;
+    if path.is_file() {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let name = format!("settings.ini.bak_{ts}");
+        std::fs::copy(&path, dir.join(&name)).map_err(|e| e.to_string())?;
+        backup_name = Some(name);
+    }
+    std::fs::write(&path, RECOMMENDED_INTEL_SETTINGS_INI).map_err(|e| e.to_string())?;
+    Ok(backup_name)
+}
+
+fn open_data_logs_folder() {
+    if let Some(dir) = title_data_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = Command::new("explorer.exe").arg(dir).spawn();
+    }
+}
+
+fn sanitize_user_paths(text: &str) -> String {
+    let mut out = text.to_string();
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        let p = profile.to_string_lossy();
+        if !p.is_empty() {
+            out = out.replace(p.as_ref(), "%USERPROFILE%");
+        }
+    }
+    out
+}
+
+impl VodkaBattlemageApp {
+    fn build_diagnostics_markdown(&self) -> String {
+        let driver = self
+            .hw
+            .driver_version
+            .as_deref()
+            .unwrap_or("unknown");
+        let rebar = match self.hw.rebar_supported {
+            Some(true) => "ON",
+            Some(false) => "OFF",
+            None => "unknown",
+        };
+        let missing = self.missing_runtime_components();
+        let runtimes = if missing.is_empty() {
+            "READY".to_string()
+        } else {
+            format!("MISSING ({})", missing.join(", "))
+        };
+
+        let mut report = format!(
+            "### Vodka Battlemage Diagnostics\n\
+            - **Launcher:** v{APP_VERSION}\n\
+            - **GPU:** {} ({:.1} GB VRAM, VID `{:#06x}`, DID `{:#06x}`)\n\
+            - **GPU Driver:** `{driver}` | **Resizable BAR:** `{rebar}`\n\
+            - **Profile:** `{:?}` (Stream budget: {} MB, Upscaler: `{}`, FG: `{}`)\n\
+            - **CPU:** {} ({} threads)\n\
+            - **RAM:** {:.1} GB\n\
+            - **Preset:** `{:?}` | **Resolution:** `{}` | **Display:** `{}`\n\
+            - **Runtimes:** {runtimes}\n",
+            self.hw.gpu_name,
+            self.hw.vram_mb as f64 / 1024.0,
+            self.hw.vendor_id,
+            self.hw.device_id,
+            self.hw.profile,
+            self.hw.recommended_stream_budget_mb(),
+            self.hw.recommended_upscaler(),
+            self.hw.recommended_frame_generator(),
+            self.hw.cpu_name,
+            self.hw.cpu_threads,
+            self.hw.ram_mb as f64 / 1024.0,
+            self.cfg.mode,
+            self.cfg.resolution,
+            self.cfg.display_mode,
+        );
+
+        if let Some(dir) = title_data_dir() {
+            let crash_log = dir.join("crashes.log");
+            if let Ok(raw) = std::fs::read_to_string(&crash_log) {
+                let tail: Vec<&str> = raw
+                    .lines()
+                    .rev()
+                    .filter(|l| !l.trim().is_empty())
+                    .take(8)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                if !tail.is_empty() {
+                    report.push_str("\n**Last `crashes.log` lines:**\n```text\n");
+                    report.push_str(&sanitize_user_paths(&tail.join("\n")));
+                    report.push_str("\n```\n");
+                }
+            }
+        }
+        report
+    }
 }
 
 fn open_url(url: &str) {
@@ -1707,11 +1944,13 @@ fn main() -> eframe::Result<()> {
     if args.iter().any(|a| a == "--print-hw") {
         let hw = HardwareInfo::detect();
         println!(
-            "GPU={} VID={:#06x} DID={:#06x} VRAM={}MB PROFILE={:?} CPU={} THREADS={} RAM={}MB BUDGET={} UPSCALER={} FG={}",
+            "GPU={} VID={:#06x} DID={:#06x} VRAM={}MB DRIVER={} REBAR={:?} PROFILE={:?} CPU={} THREADS={} RAM={}MB BUDGET={} UPSCALER={} FG={}",
             hw.gpu_name,
             hw.vendor_id,
             hw.device_id,
             hw.vram_mb,
+            hw.driver_version.as_deref().unwrap_or("unknown"),
+            hw.rebar_supported,
             hw.profile,
             hw.cpu_name,
             hw.cpu_threads,
