@@ -1,0 +1,37 @@
+[workspace]
+
+[package]
+name = "vodka-battlemage-launcher"
+version = "1.0.2"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Simple Windows launcher for Vodka Battlemage (Intel Arc B580 / B570 optimized compatibility layer)"
+
+[[bin]]
+name = "VodkaBattlemage"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+egui = "0.31"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ureq = { version = "2.12", features = ["json"] }
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+] }
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
