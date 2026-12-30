@@ -1252,11 +1252,12 @@ ray_reconstruction = off
 frame_generation = 2x
 frame_generator = xess
 reflex = off
-texture_detail = full
+texture_detail = 1 level down
+first_person = off
 motion_blur = off
 neural_rendering = off
 
-[graphics]
+[untested]
 directional_shadow_quality = low
 global_illumination_quality = medium
 lighting_quality = medium
