@@ -13,7 +13,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
-use updater::{APP_VERSION, RELEASES_PAGE_URL, UpdateState};
+use updater::{APP_VERSION, RELEASES_PAGE_URL, SelfUpdateMsg, UpdateState};
 
 const ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -51,6 +51,18 @@ enum RuntimeInstallMsg {
     Done(Result<(), String>),
 }
 
+#[derive(Debug, Clone)]
+enum SelfUpdateUiState {
+    Idle,
+    Downloading {
+        downloaded_bytes: u64,
+        total_bytes: Option<u64>,
+    },
+    Verifying,
+    Installing,
+    Failed(String),
+}
+
 struct VodkaBattlemageApp {
     hw: HardwareInfo,
     cfg: LauncherConfig,
@@ -58,6 +70,8 @@ struct VodkaBattlemageApp {
     exe_dir: PathBuf,
     update_state: UpdateState,
     update_rx: Option<Receiver<UpdateState>>,
+    self_update_rx: Option<Receiver<SelfUpdateMsg>>,
+    self_update_ui: SelfUpdateUiState,
     install_rx: Option<Receiver<RuntimeInstallMsg>>,
     install_log: Vec<String>,
     install_and_launch: bool,
@@ -96,6 +110,8 @@ impl VodkaBattlemageApp {
             exe_dir,
             update_state: UpdateState::Checking,
             update_rx: None,
+            self_update_rx: None,
+            self_update_ui: SelfUpdateUiState::Idle,
             install_rx: None,
             install_log: Vec::new(),
             install_and_launch: false,
@@ -112,11 +128,17 @@ impl VodkaBattlemageApp {
     }
 
     fn start_update_check(&mut self) {
+        if self.self_update_rx.is_some() {
+            return;
+        }
         if self.simulate_update {
             self.update_state = UpdateState::Available {
-                latest_version: "v1.0.1".to_string(),
+                latest_version: "v1.0.6".to_string(),
                 release_url: RELEASES_PAGE_URL.to_string(),
-                notes_preview: "Simulated update preview".to_string(),
+                notes_preview: "Simulated update preview — 1-click auto-updater ready".to_string(),
+                installer_url: None,
+                installer_name: None,
+                sha256sums_url: None,
             };
             return;
         }
@@ -126,6 +148,41 @@ impl VodkaBattlemageApp {
         std::thread::spawn(move || {
             let state = updater::check_latest_release();
             let _ = tx.send(state);
+        });
+    }
+
+    fn start_self_update(
+        &mut self,
+        installer_url: String,
+        installer_name: String,
+        sha256sums_url: Option<String>,
+    ) {
+        if self.self_update_rx.is_some() {
+            return;
+        }
+        self.self_update_ui = SelfUpdateUiState::Downloading {
+            downloaded_bytes: 0,
+            total_bytes: None,
+        };
+        let (tx, rx) = mpsc::channel();
+        self.self_update_rx = Some(rx);
+        std::thread::spawn(move || {
+            let res = updater::download_and_verify_installer(
+                &installer_url,
+                &installer_name,
+                sha256sums_url.as_deref(),
+                |msg| {
+                    let _ = tx.send(msg);
+                },
+            );
+            match res {
+                Ok(path) => {
+                    let _ = tx.send(SelfUpdateMsg::ReadyToInstall(path));
+                }
+                Err(err) => {
+                    let _ = tx.send(SelfUpdateMsg::Failed(err));
+                }
+            }
         });
     }
 
@@ -406,6 +463,48 @@ impl VodkaBattlemageApp {
             }
         }
 
+        let mut ready_installer: Option<PathBuf> = None;
+        let mut update_failed: Option<String> = None;
+        if let Some(rx) = &self.self_update_rx {
+            while let Ok(msg) = rx.try_recv() {
+                match msg {
+                    SelfUpdateMsg::Downloading {
+                        downloaded_bytes,
+                        total_bytes,
+                    } => {
+                        self.self_update_ui = SelfUpdateUiState::Downloading {
+                            downloaded_bytes,
+                            total_bytes,
+                        };
+                    }
+                    SelfUpdateMsg::Verifying => {
+                        self.self_update_ui = SelfUpdateUiState::Verifying;
+                    }
+                    SelfUpdateMsg::ReadyToInstall(path) => {
+                        ready_installer = Some(path);
+                    }
+                    SelfUpdateMsg::Failed(err) => {
+                        update_failed = Some(err);
+                    }
+                }
+            }
+        }
+        if let Some(err) = update_failed {
+            self.self_update_rx = None;
+            self.self_update_ui = SelfUpdateUiState::Failed(err);
+        } else if let Some(setup_exe) = ready_installer {
+            self.self_update_rx = None;
+            self.self_update_ui = SelfUpdateUiState::Installing;
+            match updater::spawn_silent_self_update(&setup_exe, &self.exe_dir) {
+                Ok(()) => {
+                    self.close_after_launch = true;
+                }
+                Err(err) => {
+                    self.self_update_ui = SelfUpdateUiState::Failed(err);
+                }
+            }
+        }
+
         let mut finished: Option<Result<(), String>> = None;
         if let Some(rx) = &self.install_rx {
             while let Ok(msg) = rx.try_recv() {
@@ -533,8 +632,8 @@ impl eframe::App for VodkaBattlemageApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        if self.update_rx.is_some() || self.install_rx.is_some() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        if self.update_rx.is_some() || self.install_rx.is_some() || self.self_update_rx.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
         }
 
         let s = strings(self.lang);
@@ -665,7 +764,7 @@ impl eframe::App for VodkaBattlemageApp {
             .frame(
                 egui::Frame::NONE
                     .fill(egui::Color32::from_rgb(18, 24, 36))
-                    .inner_margin(egui::Margin::symmetric(16, 12)),
+                    .inner_margin(egui::Margin::symmetric(16, 8)),
             )
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
@@ -674,13 +773,17 @@ impl eframe::App for VodkaBattlemageApp {
                         latest_version,
                         release_url,
                         notes_preview,
+                        installer_url,
+                        installer_name,
+                        sha256sums_url,
                     } = self.update_state.clone()
                     {
+                        let update_ui = self.self_update_ui.clone();
                         egui::Frame::NONE
                             .fill(egui::Color32::from_rgb(168, 24, 36))
                             .stroke(egui::Stroke::new(1.5_f32, egui::Color32::from_rgb(255, 95, 105)))
                             .corner_radius(egui::CornerRadius::same(8))
-                            .inner_margin(egui::Margin::symmetric(12, 10))
+                            .inner_margin(egui::Margin::symmetric(12, 8))
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.vertical(|ui| {
@@ -689,35 +792,128 @@ impl eframe::App for VodkaBattlemageApp {
                                                 "{} {latest_version}",
                                                 s.update_banner_prefix
                                             ))
-                                            .size(15.0)
+                                            .size(14.5)
                                             .strong()
                                             .color(egui::Color32::WHITE),
                                         );
-                                        if !notes_preview.is_empty() {
-                                            ui.label(
-                                                egui::RichText::new(notes_preview)
+                                        match &update_ui {
+                                            SelfUpdateUiState::Idle => {
+                                                if !notes_preview.is_empty() {
+                                                    ui.label(
+                                                        egui::RichText::new(&notes_preview)
+                                                            .size(11.5)
+                                                            .color(egui::Color32::from_rgb(255, 220, 220)),
+                                                    );
+                                                }
+                                            }
+                                            SelfUpdateUiState::Downloading {
+                                                downloaded_bytes,
+                                                total_bytes,
+                                            } => {
+                                                let dl_mb = *downloaded_bytes as f64 / (1024.0 * 1024.0);
+                                                let txt = if let Some(total) = total_bytes {
+                                                    let tot_mb = *total as f64 / (1024.0 * 1024.0);
+                                                    format!("{} ({dl_mb:.1} / {tot_mb:.1} MB)", s.update_downloading)
+                                                } else {
+                                                    format!("{} ({dl_mb:.1} MB)", s.update_downloading)
+                                                };
+                                                ui.horizontal(|ui| {
+                                                    ui.spinner();
+                                                    ui.label(
+                                                        egui::RichText::new(txt)
+                                                            .size(12.0)
+                                                            .strong()
+                                                            .color(egui::Color32::WHITE),
+                                                    );
+                                                });
+                                            }
+                                            SelfUpdateUiState::Verifying => {
+                                                ui.horizontal(|ui| {
+                                                    ui.spinner();
+                                                    ui.label(
+                                                        egui::RichText::new(s.update_verifying)
+                                                            .size(12.0)
+                                                            .strong()
+                                                            .color(egui::Color32::WHITE),
+                                                    );
+                                                });
+                                            }
+                                            SelfUpdateUiState::Installing => {
+                                                ui.horizontal(|ui| {
+                                                    ui.spinner();
+                                                    ui.label(
+                                                        egui::RichText::new(s.update_installing)
+                                                            .size(12.0)
+                                                            .strong()
+                                                            .color(egui::Color32::WHITE),
+                                                    );
+                                                });
+                                            }
+                                            SelfUpdateUiState::Failed(err) => {
+                                                ui.label(
+                                                    egui::RichText::new(format!(
+                                                        "{} {err}",
+                                                        s.update_install_err
+                                                    ))
                                                     .size(11.5)
-                                                    .color(egui::Color32::from_rgb(255, 220, 220)),
-                                            );
+                                                    .color(egui::Color32::from_rgb(255, 235, 175)),
+                                                );
+                                            }
                                         }
                                     });
                                     ui.with_layout(
                                         egui::Layout::right_to_left(egui::Align::Center),
                                         |ui| {
+                                            let busy = matches!(
+                                                update_ui,
+                                                SelfUpdateUiState::Downloading { .. }
+                                                    | SelfUpdateUiState::Verifying
+                                                    | SelfUpdateUiState::Installing
+                                            );
+                                            if matches!(update_ui, SelfUpdateUiState::Failed(_)) {
+                                                if ui.small_button(s.update_open_browser_btn).clicked() {
+                                                    open_url(&release_url);
+                                                }
+                                            }
                                             let btn = egui::Button::new(
                                                 egui::RichText::new(s.update_download_btn)
                                                     .strong()
                                                     .color(egui::Color32::from_rgb(150, 18, 28)),
                                             )
                                             .fill(egui::Color32::WHITE);
-                                            if ui.add(btn).clicked() {
-                                                open_url(&release_url);
+                                            if ui.add_enabled(!busy, btn).clicked() {
+                                                if let (Some(url), Some(name)) =
+                                                    (installer_url.clone(), installer_name.clone())
+                                                {
+                                                    self.start_self_update(
+                                                        url,
+                                                        name,
+                                                        sha256sums_url.clone(),
+                                                    );
+                                                } else {
+                                                    open_url(&release_url);
+                                                }
                                             }
                                         },
                                     );
                                 });
+                                if let SelfUpdateUiState::Downloading {
+                                    downloaded_bytes,
+                                    total_bytes: Some(total),
+                                } = update_ui
+                                {
+                                    if total > 0 {
+                                        ui.add_space(4.0);
+                                        let frac = (downloaded_bytes as f32 / total as f32).clamp(0.0, 1.0);
+                                        ui.add(
+                                            egui::ProgressBar::new(frac)
+                                                .desired_height(6.0)
+                                                .fill(egui::Color32::WHITE),
+                                        );
+                                    }
+                                }
                             });
-                        ui.add_space(10.0);
+                        ui.add_space(7.0);
                     }
 
                     // CARD 1: Auto-detected hardware
@@ -1530,8 +1726,8 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(format!("Vodka Battlemage v{APP_VERSION}"))
-        .with_inner_size([700.0, 910.0])
-        .with_min_inner_size([640.0, 680.0]);
+        .with_inner_size([700.0, 820.0])
+        .with_min_inner_size([640.0, 660.0]);
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(std::sync::Arc::new(icon));
     }
