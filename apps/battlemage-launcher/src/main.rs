@@ -63,6 +63,8 @@ struct VodkaBattlemageApp {
     install_and_launch: bool,
     close_after_launch: bool,
     status_error: Option<String>,
+    save_status_ok: Option<String>,
+    save_status_err: Option<String>,
     show_licenses: bool,
     logo_tex: Option<egui::TextureHandle>,
     simulate_update: bool,
@@ -79,11 +81,11 @@ impl VodkaBattlemageApp {
 
         let hw = HardwareInfo::detect();
         let cfg = load_config();
-        let lang = match cfg.lang.as_deref() {
-            Some("pl") => Lang::Pl,
-            Some("en") => Lang::En,
-            _ => Lang::detect_system(),
-        };
+        let lang = cfg
+            .lang
+            .as_deref()
+            .and_then(Lang::from_code)
+            .unwrap_or(Lang::En);
 
         let logo_tex = load_logo_texture(&cc.egui_ctx);
 
@@ -99,6 +101,8 @@ impl VodkaBattlemageApp {
             install_and_launch: false,
             close_after_launch: false,
             status_error: None,
+            save_status_ok: None,
+            save_status_err: None,
             show_licenses: false,
             logo_tex,
             simulate_update,
@@ -438,6 +442,88 @@ impl VodkaBattlemageApp {
 
         // No background polling once the game has spawned; launcher closes cleanly
     }
+
+    fn handle_save_import_dir(&mut self, src: &Path) {
+        let s = strings(self.lang);
+        self.save_status_ok = None;
+        self.save_status_err = None;
+        match import_save_dir_impl(src) {
+            Ok(Some(backup_name)) => {
+                self.save_status_ok = Some(format!("{} {}", s.saves_imported_backup, backup_name));
+            }
+            Ok(None) => {
+                self.save_status_ok = Some(s.saves_imported_ok.to_string());
+            }
+            Err(SaveImportErr::InvalidLayout) => {
+                self.save_status_err = Some(s.saves_invalid_err.to_string());
+            }
+            Err(SaveImportErr::Io(msg)) => {
+                self.save_status_err = Some(format!("{} {}", s.saves_import_err, msg));
+            }
+        }
+    }
+
+    fn handle_save_import_zip(&mut self, zip_path: &Path) {
+        let s = strings(self.lang);
+        self.save_status_ok = None;
+        self.save_status_err = None;
+
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let temp_dir = std::env::temp_dir().join(format!("vb_save_import_{ts}"));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        if let Err(e) = std::fs::create_dir_all(&temp_dir) {
+            self.save_status_err = Some(format!("{} {}", s.saves_import_err, e));
+            return;
+        }
+
+        let ps_src = zip_path.to_string_lossy().replace('\'', "''");
+        let ps_dst = temp_dir.to_string_lossy().replace('\'', "''");
+        let ps_cmd = format!(
+            "Expand-Archive -LiteralPath '{ps_src}' -DestinationPath '{ps_dst}' -Force"
+        );
+        let out = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &ps_cmd,
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+
+        let res = match out {
+            Ok(o) if o.status.success() => import_save_dir_impl(&temp_dir),
+            Ok(o) => {
+                let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+                Err(SaveImportErr::Io(if err.is_empty() {
+                    format!("Expand-Archive exited with {}", o.status)
+                } else {
+                    err
+                }))
+            }
+            Err(e) => Err(SaveImportErr::Io(e.to_string())),
+        };
+        let _ = std::fs::remove_dir_all(&temp_dir);
+
+        match res {
+            Ok(Some(backup_name)) => {
+                self.save_status_ok = Some(format!("{} {}", s.saves_imported_backup, backup_name));
+            }
+            Ok(None) => {
+                self.save_status_ok = Some(s.saves_imported_ok.to_string());
+            }
+            Err(SaveImportErr::InvalidLayout) => {
+                self.save_status_err = Some(s.saves_invalid_err.to_string());
+            }
+            Err(SaveImportErr::Io(msg)) => {
+                self.save_status_err = Some(format!("{} {}", s.saves_import_err, msg));
+            }
+        }
+    }
 }
 
 impl eframe::App for VodkaBattlemageApp {
@@ -488,17 +574,18 @@ impl eframe::App for VodkaBattlemageApp {
                     });
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let en_sel = self.lang == Lang::En;
-                        if ui.selectable_label(en_sel, "EN").clicked() {
-                            self.lang = Lang::En;
-                            self.cfg.lang = Some("en".to_string());
-                            save_config(&self.cfg);
-                        }
-                        let pl_sel = self.lang == Lang::Pl;
-                        if ui.selectable_label(pl_sel, "PL").clicked() {
-                            self.lang = Lang::Pl;
-                            self.cfg.lang = Some("pl".to_string());
-                            save_config(&self.cfg);
+                        for (l, label) in [
+                            (Lang::Ru, "RU"),
+                            (Lang::De, "DE"),
+                            (Lang::Pl, "PL"),
+                            (Lang::En, "EN"),
+                        ] {
+                            let sel = self.lang == l;
+                            if ui.selectable_label(sel, label).clicked() {
+                                self.lang = l;
+                                self.cfg.lang = Some(l.code().to_string());
+                                save_config(&self.cfg);
+                            }
                         }
                     });
                 });
@@ -756,6 +843,51 @@ impl eframe::App for VodkaBattlemageApp {
                                     .color(egui::Color32::from_rgb(240, 175, 85)),
                             );
                         }
+
+                        ui.add_space(6.0);
+                        ui.separator();
+                        ui.add_space(4.0);
+
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new(s.saves_label)
+                                    .size(12.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(175, 195, 220)),
+                            );
+                            if ui.button(s.saves_import_folder_btn).clicked() {
+                                if let Some(folder) = rfd::FileDialog::new().pick_folder() {
+                                    self.handle_save_import_dir(&folder);
+                                }
+                            }
+                            if ui.button(s.saves_import_zip_btn).clicked() {
+                                if let Some(file) = rfd::FileDialog::new()
+                                    .add_filter("ZIP Archive", &["zip"])
+                                    .pick_file()
+                                {
+                                    self.handle_save_import_zip(&file);
+                                }
+                            }
+                            if ui.button(s.saves_open_btn).clicked() {
+                                open_saves_folder();
+                            }
+                        });
+                        if let Some(ok_msg) = &self.save_status_ok {
+                            ui.add_space(3.0);
+                            ui.label(
+                                egui::RichText::new(ok_msg)
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(95, 215, 135)),
+                            );
+                        }
+                        if let Some(err_msg) = &self.save_status_err {
+                            ui.add_space(3.0);
+                            ui.label(
+                                egui::RichText::new(err_msg)
+                                    .size(11.5)
+                                    .color(egui::Color32::from_rgb(255, 130, 130)),
+                            );
+                        }
                     });
 
                     ui.add_space(10.0);
@@ -865,6 +997,13 @@ impl eframe::App for VodkaBattlemageApp {
                                     }
                                 });
                         });
+
+                        ui.add_space(4.0);
+                        ui.label(
+                            egui::RichText::new(s.display_recommended_hint)
+                                .size(11.5)
+                                .color(egui::Color32::from_rgb(95, 215, 135)),
+                        );
 
                         if changed {
                             save_config(&self.cfg);
@@ -1167,6 +1306,205 @@ fn open_url(url: &str) {
         .spawn();
 }
 
+const DEFAULT_XUID_DIR: &str = "0009000000000001";
+const DEFAULT_SCID_DIR: &str = "00000000-0000-0000-0000-00007952987a";
+
+fn saves_root_dir() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")?;
+    Some(
+        PathBuf::from(local)
+            .join("larp")
+            .join("data")
+            .join("7952987A")
+            .join("saves"),
+    )
+}
+
+fn open_saves_folder() {
+    if let Some(dir) = saves_root_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = Command::new("explorer.exe").arg(&dir).spawn();
+    }
+}
+
+enum SaveImportErr {
+    InvalidLayout,
+    Io(String),
+}
+
+enum SavePayload {
+    /// Directory containing XUID folder(s) like `0009000000000001`
+    SavesRoot(PathBuf),
+    /// Directory containing SCID folder(s) like `00000000-0000-0000-0000-00007952987a`
+    XuidRoot(PathBuf),
+    /// Directory containing save containers like `SARC0015~...`, `Player~...`
+    ScidRoot(PathBuf),
+    /// A single save container folder itself (e.g. `SARC0015~...`)
+    SingleContainer(PathBuf),
+}
+
+fn contains_manifest_recursive(dir: &Path, depth: u32) -> bool {
+    if depth > 6 {
+        return false;
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if path.is_file() {
+            if entry
+                .file_name()
+                .to_str()
+                .is_some_and(|n| n.eq_ignore_ascii_case("manifest"))
+            {
+                return true;
+            }
+        } else if path.is_dir() && contains_manifest_recursive(&path, depth + 1) {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_hex_16(name: &str) -> bool {
+    name.len() == 16 && name.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn is_uuid_like(name: &str) -> bool {
+    name.len() == 36
+        && name.chars().enumerate().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        })
+}
+
+fn is_container_dir(dir: &Path) -> bool {
+    if dir.join("manifest").is_file() {
+        return true;
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    for entry in rd.flatten() {
+        let p = entry.path();
+        if p.is_dir() && p.join("manifest").is_file() {
+            return true;
+        }
+    }
+    false
+}
+
+fn detect_save_payload(dir: &Path, depth: u32) -> Option<SavePayload> {
+    if depth > 5 || !dir.is_dir() {
+        return None;
+    }
+    let entries: Vec<PathBuf> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    let subdirs: Vec<&PathBuf> = entries.iter().filter(|p| p.is_dir()).collect();
+
+    if subdirs
+        .iter()
+        .any(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(is_hex_16))
+    {
+        return Some(SavePayload::SavesRoot(dir.to_path_buf()));
+    }
+    if subdirs
+        .iter()
+        .any(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(is_uuid_like))
+    {
+        return Some(SavePayload::XuidRoot(dir.to_path_buf()));
+    }
+    if subdirs.iter().any(|p| is_container_dir(p)) {
+        return Some(SavePayload::ScidRoot(dir.to_path_buf()));
+    }
+    if is_container_dir(dir) {
+        return Some(SavePayload::SingleContainer(dir.to_path_buf()));
+    }
+
+    // Unwrap wrapper directories (e.g. zip extracted into a single folder or `data/7952987A/saves`)
+    for sub in subdirs {
+        if let Some(found) = detect_save_payload(sub, depth + 1) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+        if src_path.is_dir() {
+            copy_dir_recursive(&src_path, &dst_path)?;
+        } else {
+            std::fs::copy(&src_path, &dst_path)?;
+        }
+    }
+    Ok(())
+}
+
+fn import_save_dir_impl(src: &Path) -> Result<Option<String>, SaveImportErr> {
+    if !contains_manifest_recursive(src, 0) {
+        return Err(SaveImportErr::InvalidLayout);
+    }
+    let Some(payload) = detect_save_payload(src, 0) else {
+        return Err(SaveImportErr::InvalidLayout);
+    };
+    let Some(saves_root) = saves_root_dir() else {
+        return Err(SaveImportErr::Io("LOCALAPPDATA not set".to_string()));
+    };
+
+    // Automatic backup of any existing non-empty saves directory
+    let mut backup_name = None;
+    let has_existing = saves_root.is_dir()
+        && std::fs::read_dir(&saves_root)
+            .map(|mut rd| rd.next().is_some())
+            .unwrap_or(false);
+    if has_existing {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let name = format!("saves.bak_{ts}");
+        let backup_path = saves_root.with_file_name(&name);
+        copy_dir_recursive(&saves_root, &backup_path)
+            .map_err(|e| SaveImportErr::Io(e.to_string()))?;
+        backup_name = Some(name);
+    }
+
+    match payload {
+        SavePayload::SavesRoot(p) => {
+            copy_dir_recursive(&p, &saves_root).map_err(|e| SaveImportErr::Io(e.to_string()))?;
+        }
+        SavePayload::XuidRoot(p) => {
+            let dst = saves_root.join(DEFAULT_XUID_DIR);
+            copy_dir_recursive(&p, &dst).map_err(|e| SaveImportErr::Io(e.to_string()))?;
+        }
+        SavePayload::ScidRoot(p) => {
+            let dst = saves_root.join(DEFAULT_XUID_DIR).join(DEFAULT_SCID_DIR);
+            copy_dir_recursive(&p, &dst).map_err(|e| SaveImportErr::Io(e.to_string()))?;
+        }
+        SavePayload::SingleContainer(p) => {
+            let folder_name = p
+                .file_name()
+                .ok_or(SaveImportErr::InvalidLayout)?;
+            let dst = saves_root
+                .join(DEFAULT_XUID_DIR)
+                .join(DEFAULT_SCID_DIR)
+                .join(folder_name);
+            copy_dir_recursive(&p, &dst).map_err(|e| SaveImportErr::Io(e.to_string()))?;
+        }
+    }
+
+    Ok(backup_name)
+}
+
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--print-hw") {
@@ -1191,8 +1529,8 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(format!("Vodka Battlemage v{APP_VERSION}"))
-        .with_inner_size([680.0, 845.0])
-        .with_min_inner_size([620.0, 680.0]);
+        .with_inner_size([700.0, 910.0])
+        .with_min_inner_size([640.0, 680.0]);
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(std::sync::Arc::new(icon));
     }

@@ -36,8 +36,9 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
 ## ✨ Features / Funkcje
 
 - **Simple, zero-clutter GUI launcher (`VodkaBattlemage.exe`):**
-  - Native Windows x64 app (no .NET, no WebView2, no Node.js required).
-  - Automatic Polish / English UI (`PL | EN` switcher in header).
+  - Native Windows x64 app (no .NET, no WebView2, no Node.js required; only standard Windows + Visual C++ 2015–2022 Redistributable x64).
+  - **4 languages (`EN | PL | DE | RU`)** — English default, instant switcher in header.
+  - **Built-in Save Game Import:** import a save folder or `.zip` archive in one click (automatically detects save structure and backs up existing saves before importing), or open the saves folder directly.
   - **Built-in update checker:** checks GitHub Releases on startup and displays a prominent **red update banner** right at the top of the main screen whenever a new version is available.
   - **Automatic hardware detection:** detects GPU model/VRAM via DXGI, CPU model/threads, and RAM, automatically configuring stream budget (`4200 MB` for Arc B580 12 GB, `3600 MB` for Arc B570 10 GB), upscaler, Frame Generation, and thread workers.
   - **3 one-click launch presets:**
