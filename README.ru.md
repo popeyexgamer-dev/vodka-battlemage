@@ -30,7 +30,7 @@
 
 ## 🚀 Быстрый старт (3 шага)
 
-1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v1.0.6.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v1.0.7.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Установите:** Запустите установщик (устанавливается в папку пользователя `%LOCALAPPDATA%\VodkaBattlemage`, права администратора не требуются).
 3. **Играйте:**
    - Откройте **Vodka Battlemage** с Рабочего стола или из меню «Пуск».

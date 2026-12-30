@@ -2,7 +2,7 @@
 
 [package]
 name = "vodka-battlemage-launcher"
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Simple Windows launcher for Vodka Battlemage (Intel Arc B580 / B570 optimized compatibility layer)"

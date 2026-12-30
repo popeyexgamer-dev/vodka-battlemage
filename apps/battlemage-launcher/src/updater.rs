@@ -4,7 +4,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -13,7 +13,6 @@ pub const RELEASES_PAGE_URL: &str =
     "https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest";
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const DETACHED_PROCESS: u32 = 0x0000_0008;
 
 #[derive(Debug, Clone)]
 pub enum UpdateState {
@@ -342,7 +341,10 @@ try {{
             "-File",
         ])
         .arg(&helper_script)
-        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map_err(|e| format!("Cannot launch update helper: {e}"))?;
 
@@ -427,6 +429,44 @@ mod tests {
         assert!(is_newer_version("v1.0.5", "1.0.4"));
         assert!(!is_newer_version("v1.0.5", "1.0.5"));
         assert!(!is_newer_version("v1.0.4", "1.0.5"));
+    }
+
+    #[test]
+    fn hidden_powershell_helper_executes_cleanly() {
+        let dir = std::env::temp_dir().join("vb_ps_spawn_test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let marker = dir.join("ok.txt");
+        let script = dir.join("test.ps1");
+        fs::write(
+            &script,
+            format!(
+                "Set-Content -LiteralPath '{}' -Value 'OK' -NoNewline\n",
+                marker.to_string_lossy().replace('\'', "''")
+            ),
+        )
+        .unwrap();
+
+        let mut child = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-WindowStyle",
+                "Hidden",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
+            .arg(&script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .expect("spawn hidden powershell failed");
+        let status = child.wait().expect("wait failed");
+        assert!(status.success(), "powershell exited with {status}");
+        assert_eq!(fs::read_to_string(&marker).unwrap(), "OK");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
