@@ -6,7 +6,7 @@ Unicode True
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "2.0.0"
 !endif
 !ifndef PAYLOAD
   !error "PAYLOAD must be defined (/DPAYLOAD=path)"
@@ -63,7 +63,8 @@ ShowUnInstDetails show
 Section "Install" SecInstall
   SetOutPath "$INSTDIR"
 
-  ; Install payload without deleting user-downloaded runtimes or bindings on upgrade
+  ; Clean old shader-replace before extracting v2.0 shaders (preserves user-downloaded runtimes/bindings)
+  RMDir /r "$INSTDIR\shader-replace"
   File /r "${PAYLOAD}\*.*"
 
   WriteRegStr HKCU "${APP_KEY}" "InstallDir" "$INSTDIR"

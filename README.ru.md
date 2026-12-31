@@ -7,7 +7,7 @@
 
 # Vodka Battlemage
 
-> **Слой совместимости для Windows, оптимизированный под Intel Arc B580 / B570 (Xe2 Battlemage), и простой лаунчер в один клик — форк сообщества [skuza-oss/vodka](https://github.com/skuza-oss/vodka) / `larp`.**
+> **Слой совместимости для Windows (Движок v2.0), оптимизированный под Intel Arc B580 / B570 (Xe2 Battlemage), и простой лаунчер в один клик — GPL-3.0 форк на базе [battlemage-unified](https://github.com/fuadaljami/battlemage-unified), [skuza-oss/vodka](https://github.com/skuza-oss/vodka) и `larp`.**
 
 [![Последний релиз](https://img.shields.io/github/v/release/popeyexgamer-dev/vodka-battlemage?label=Release&color=00C7FD)](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/popeyexgamer-dev/vodka-battlemage/total?label=Downloads&color=2ea44f)](https://github.com/popeyexgamer-dev/vodka-battlemage/releases)
@@ -32,7 +32,7 @@
 
 ## 🚀 Быстрый старт (3 шага)
 
-1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v1.2.0.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v2.0.0.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Установите:** Запустите установщик (устанавливается в папку пользователя `%LOCALAPPDATA%\VodkaBattlemage`, права администратора не требуются).
 3. **Играйте:**
    - Откройте **Vodka Battlemage** с Рабочего стола или из меню «Пуск».
@@ -50,27 +50,27 @@
   - **Нулевая нагрузка в фоне:** лаунчер автоматически закрывается сразу после запуска игры, освобождая 100% GPU и VRAM для игры.
   - **Встроенный импорт сохранений:** добавляйте папку с сохранением или `.zip`-архив в один клик (автоматическое определение структуры и резервная копия текущих сохранений в `saves.bak_<время>`), плюс кнопка **Открыть папку сохранений**.
   - **Встроенная проверка обновлений:** проверяет GitHub Releases при запуске и показывает заметный **красный баннер в верхней части главного окна**, когда выходит новая версия.
-  - **Автоопределение оборудования:** определяет видеокарту и VRAM через DXGI, процессор и ОЗУ, автоматически подбирая бюджет стриминга (`4200 МБ` для Arc B580 12 ГБ, `3600 МБ` для Arc B570 10 ГБ), апскейлер, генерацию кадров и рабочие потоки.
-  - **Рекомендуемый режим экрана (`borderless`):** выделен зелёной подсказкой прямо в лаунчере для самого ровного фрейм-пейсинга Intel Arc XeSS FG 2x, минимума статтеров и мгновенного Alt+Tab в Windows 11.
-  - **3 готовых пресета запуска:**
-    1. **FrameGen 2x (Рекомендуется):** профиль Series S, 720p→1080p XeSS Quality (`0.6667`) + Intel XeSS Frame Generation 2x + XeLL.
-    2. **Нативный (без FG):** профиль Series S, 720p→1080p XeSS Quality (`0.6667`) с минимальной задержкой ввода.
-    3. **Нативный 1080p + FG 2x:** профиль Series X, XeSS Native AA (`1.0`) + резкость (`0.2`) + XeSS FG 2x (рекомендуется для Arc B580).
-  - **Готовность из коробки на чистом ПК:** автоматически создаёт папки сохранений и кэша, а при первом запуске на Intel Arc формирует настроенный `settings.ini` (никогда не перезаписывает существующие настройки пользователя).
+  - **Автоопределение оборудования:** определяет видеокарту и VRAM через DXGI, процессор и ОЗУ, автоматически подбирая бюджет стриминга (`4600 МБ` для Arc B580 12 ГБ, `3800 МБ` для Arc B570 10 ГБ), апскейлер, генерацию кадров (`2x / 3x / 4x`) и рабочие потоки.
+  - **Рекомендуемый режим экрана (`borderless`):** выделен зелёной подсказкой прямо в лаунчере для самого ровного фрейм-пейсинга Intel Arc XeSS FG, минимума статтеров и мгновенного Alt+Tab в Windows 11.
+  - **3 готовых пресета запуска (1 клик):**
+    1. **Плавные 60+ · XeSS + FG (Рекомендуется):** XeSS Balanced (`0.58`) + резкость (`0.45`) + Intel XeSS Frame Generation (`2x / 3x / 4x`) + XeLL — максимальная плавность и чёткость.
+    2. **Нативный (без FG):** 720p→1080p XeSS Quality (`0.6667`) с минимальной задержкой ввода.
+    3. **Высокое качество + FG:** 720p→1080p XeSS Quality (`0.6667`) + Frame Generation — повышенная чёткость (Arc B580).
+  - **Фирменный лёгкий HUD (`F9`) и меню (`F10`) Arctic Cyan:** логотип Vodka Battlemage, фоновый поток 2 Гц (-50% нагрузки CPU/GPU) и отображение реального выходного FPS с FG в меню F10.
+  - **Полная прекомпиляция шейдеров (`LARP_LAZY_PIPELINES=0`):** без статтеров во время игры (однократная пересборка кэша при обновлении с `v1.x`).
+  - **Готовность из коробки на чистом ПК:** автоматически создаёт папки сохранений и кэша, а при первом запуске на Intel Arc формирует настроенный `settings.ini`.
 
 ---
 
-## 🔧 Оптимизации для Intel Arc Battlemage (относительно `vodka v0.7.3`)
+## 🔧 Оптимизации Движка v2.0 для Intel Arc Battlemage
 
-Этот форк сфокусирован на максимальной стабильности и корректной графике на видеокартах **Intel Arc B580 (12 ГБ)** и **Intel Arc B570 (10 ГБ)** (Xe2 Battlemage):
+Движок v2.0 объединяет оптимизации Xe2 из **`battlemage-unified v0.8.0`** с собственными настройками Vodka Battlemage под Arc B580 / B570:
 
-- **Сброс mesh-пайплайна (`mesh_rest.rs`):** отвязывает mesh-пайплайн лёгким VS-пайплайном перед последующей работой (`LARP_MESH_REST=Bind`), устраняя ошибки `DXGI_ERROR_DEVICE_REMOVED` (`0x887A0005` / `0x887A0006`) и page fault в `ExecuteIndirect` на Intel Arc.
-- **Управление списками команд и PSO для Intel Arc:** безопасные лимиты (`LARP_LIST_CUT=256`, `LARP_LIST_CUT_MESH=16`, `LARP_ALLOCATOR_PER_LIST=1`, `LARP_ASYNC_COMPUTE=0`, `LARP_CUT_PSO_PRELOAD=1`, `LARP_WARM_SIBLINGS=1`, `LARP_IN_WORLD_PIPELINE_WORKERS=1`), предотвращающие вылеты при смене локаций и зависания GPU.
-- **Исправления воды, стёкол и чёрных тайлов 8×8 (`intel-forms-v3`):**
-  - Правила Wave32 / `ConsoleBranches` / `WaveWide` / `idle_lds_reads` для шейдеров воды и отражений.
-  - Барьеры `GroupMemoryBarrier()` в 19 заменённых compute-шейдерах с `groupshared` и ветвления `[branch]` `COMMITTED_TRIANGLE_HIT` вокруг вызовов `RayQuery.Committed*()` на Xe2.
-  - Исправления `INTEL_TABLE_ATOMICS` (`t255` `SLOT_STRIDES`) и `lds_wave_fence`.
-- **Нативная поддержка Intel XeSS 3.0.2 + XeSS Frame Generation 2x + XeLL** (включая проверку WHQL-подписи для `libxell.dll`).
+- **Перекрытие compute-диспатчей по умолчанию (`LARP_DISPATCH_OVERLAP=skinning`):** включено по умолчанию на Battlemage (выключено в стоке `v0.8.0`) для драйвера Intel `32.0.101.9261+`.
+- **Увеличенный лимит списков команд (`LARP_ARC_LISTS_AHEAD=1024`):** поднят с `640` до `1024` на картах Intel Arc 10–12 ГБ.
+- **Mesh Run & Rest Pipeline (`LARP_MESH_REST=Sig`, `LARP_MESH_RUN=1`):** устраняет вылеты `DXGI_ERROR_DEVICE_REMOVED` при минимальной нагрузке на CPU.
+- **Оптимизатор DXIL Xe2 + `shader-replace\intel\`:** `Wave16`, `Native F16`, `RawLoadFuse`, `BoundedBias`, `CopyEngine=early` и специализированные шейдеры Intel для чистой воды и отражений.
+- **Нативная поддержка Intel XeSS 3.0.2 + XeSS Frame Generation (`2x / 3x / 4x`) + XeLL.**
 
 ---
 
@@ -102,5 +102,5 @@ cargo build --release --manifest-path apps/battlemage-launcher/Cargo.toml
 ## 📜 Лицензии и благодарности
 
 - **Vodka Battlemage** распространяется по лицензии **GNU General Public License v3.0 или новее** ([LICENSE](LICENSE)).
-- Базовый слой совместимости: **[skuza-oss/vodka](https://github.com/skuza-oss/vodka)** (`v0.7.3`) и участники сообщества **`larp`**.
+- Базовый движок и слой совместимости: **[fuadaljami/battlemage-unified](https://github.com/fuadaljami/battlemage-unified)** (`v0.8.0`), **[skuza-oss/vodka](https://github.com/skuza-oss/vodka)** (`v0.7.3`) и участники сообщества **`larp`**.
 - Библиотеки runtime, автоматически загружаемые через `scripts/get-runtimes.ps1`, распространяются по лицензиям их официальных издателей (см. [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)).

@@ -144,8 +144,8 @@ static EN: Strings = Strings {
     cpu_label: "Processor:",
     ram_label: "System RAM:",
     profile_label: "Active Profile:",
-    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — XeSS + FG 2x, stable 4200 MB stream budget",
-    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — XeSS + FG 2x, 3600 MB budget (10 GB VRAM)",
+    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — Engine v2.0, XeSS + FG 2x, 4600 MB VRAM budget",
+    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — Engine v2.0, XeSS + FG 2x, 3800 MB budget (10 GB VRAM)",
     profile_intel_other: "Intel Arc — XeSS profile with safe Arc workarounds",
     profile_amd: "AMD Radeon — FidelityFX FSR profile",
     profile_nvidia: "NVIDIA GeForce — DLSS profile",
@@ -164,16 +164,16 @@ static EN: Strings = Strings {
     saves_import_err: "Save import error:",
     saves_invalid_err: "Selected folder/archive does not look like a valid game save (no manifest/save folders found).",
     mode_section: "3. Launch Preset",
-    mode_fg2x_title: "FrameGen 2x (Recommended)",
-    mode_fg2x_desc: "720p→1080p XeSS Quality + 2x Frame Generation + XeLL — smoothest gameplay",
+    mode_fg2x_title: "Smooth 60+ · XeSS + FG (Recommended)",
+    mode_fg2x_desc: "XeSS Balanced + Sharpening + XeSS FG 2x/3x/4x — max smoothness & sharp visuals",
     mode_native_title: "Native (No FG)",
     mode_native_desc: "720p→1080p XeSS Quality without frame generation — lowest latency",
-    mode_1080p_fg_title: "Native 1080p + FG 2x",
-    mode_1080p_fg_desc: "Series X profile, XeSS Native AA 1080p + FG 2x — sharper visuals (B580)",
+    mode_1080p_fg_title: "High Quality + FG",
+    mode_1080p_fg_desc: "720p→1080p XeSS Quality + Frame Generation — extra sharp visuals (B580)",
     resolution_label: "Resolution:",
     display_label: "Display:",
     fg_mult_label: "FG:",
-    display_recommended_hint: "Recommended: borderless — smoothest XeSS FG 2x frame pacing, lowest stutter & instant Alt+Tab on Windows 11 / Intel Arc.",
+    display_recommended_hint: "Recommended: borderless — smoothest XeSS FG frame pacing, lowest stutter & instant Alt+Tab on Windows 11 / Intel Arc.",
     reset_gfx_btn: "Reset Graphic Settings",
     reset_gfx_ok: "Recommended graphic settings restored!",
     reset_gfx_backup: "Recommended settings restored! Backup:",
@@ -204,7 +204,9 @@ This software is provided \"AS IS\", without warranty of any kind. The authors a
 3. INDEPENDENT COMMUNITY PROJECT\n\
 Not affiliated with, endorsed by, or associated with Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD, or NVIDIA.\n\n\
 4. OPEN-SOURCE LICENSES & CREDITS\n\
-- Vodka Battlemage & VODKA / larp layer: GNU GPL-3.0-or-later (fork of skuza-oss/vodka and larp).\n\
+- Vodka Battlemage Engine & Launcher: GNU GPL-3.0-or-later.\n\
+- Battlemage Unified (fuadaljami/battlemage-unified v0.8.0, GPL-3.0-or-later): Xe2 DXIL shader optimizations, mesh_rest/mesh_run, dispatch overlap, F9/F10 overlay architecture, and upstream larp compatibility layer.\n\
+- VODKA / larp upstream (skuza-oss/vodka & LarpCity/CNF, GPL-3.0-or-later).\n\
 - Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): Intel Arc in-flight host lists cap (LARP_ARC_LISTS_AHEAD).\n\
 - Suspect (DKSus17/Suspect, GPL-3.0): community launcher UX inspiration (save auto-backups, diagnostics ZIP, ultrawide presets).\n\
 - Microsoft Direct3D 12 Agility SDK: downloaded directly from Microsoft NuGet under Microsoft Software License Terms.\n\
@@ -241,8 +243,8 @@ static PL: Strings = Strings {
     cpu_label: "Procesor:",
     ram_label: "Pamięć RAM:",
     profile_label: "Aktywny profil:",
-    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — XeSS + FG 2x, stabilny budżet 4200 MB",
-    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — XeSS + FG 2x, budżet 3600 MB (10 GB VRAM)",
+    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — Silnik v2.0, XeSS + FG 2x, budżet 4600 MB VRAM",
+    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — Silnik v2.0, XeSS + FG 2x, budżet 3800 MB (10 GB VRAM)",
     profile_intel_other: "Intel Arc — profil XeSS z bezpiecznymi obejściami Arc",
     profile_amd: "AMD Radeon — profil FidelityFX FSR",
     profile_nvidia: "NVIDIA GeForce — profil DLSS",
@@ -261,16 +263,16 @@ static PL: Strings = Strings {
     saves_import_err: "Błąd importu zapisu:",
     saves_invalid_err: "Wybrany folder/plik nie wygląda na poprawny zapis gry (brak plików manifest/kontenerów).",
     mode_section: "3. Tryb uruchamiania",
-    mode_fg2x_title: "FrameGen 2x (Zalecane)",
-    mode_fg2x_desc: "720p→1080p XeSS Quality + Frame Generation 2x + XeLL — najlepsza płynność",
+    mode_fg2x_title: "Płynne 60+ · XeSS + FG (Zalecane)",
+    mode_fg2x_desc: "XeSS Balanced + wyostrzenie + XeSS FG 2x/3x/4x — najwyższa płynność i ostry obraz",
     mode_native_title: "Natywny (bez FG)",
     mode_native_desc: "720p→1080p XeSS Quality bez generowania klatek — najniższe opóźnienie",
-    mode_1080p_fg_title: "1080p Natywny + FG 2x",
-    mode_1080p_fg_desc: "Profil Series X, XeSS Native AA 1080p + FG 2x — ostrzejszy obraz (zalecane B580)",
+    mode_1080p_fg_title: "Wysoka Jakość + FG",
+    mode_1080p_fg_desc: "720p→1080p XeSS Quality + Frame Generation — ostrzejszy obraz (B580)",
     resolution_label: "Rozdzielczość:",
     display_label: "Tryb ekranu:",
     fg_mult_label: "FG:",
-    display_recommended_hint: "Zalecany: borderless — najrówniejszy frame pacing XeSS FG 2x, mniej przycięć i błyskawiczny Alt+Tab na Windows 11 / Intel Arc.",
+    display_recommended_hint: "Zalecany: borderless — najrówniejszy frame pacing XeSS FG, mniej przycięć i błyskawiczny Alt+Tab na Windows 11 / Intel Arc.",
     reset_gfx_btn: "Resetuj grafikę (Arc)",
     reset_gfx_ok: "Przywrócono zalecane ustawienia graficzne!",
     reset_gfx_backup: "Przywrócono zalecane ustawienia! Kopia:",
@@ -301,7 +303,9 @@ Oprogramowanie jest udostępniane w stanie takim, w jakim jest (\"AS IS\"), bez 
 3. NIEZALEŻNY PROJEKT SPOŁECZNOŚCIOWY\n\
 Projekt nie jest powiązany, wspierany ani zatwierdzony przez Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD ani NVIDIA.\n\n\
 4. LICENCJE OPEN-SOURCE I PODZIĘKOWANIA\n\
-- Vodka Battlemage & warstwa VODKA / larp: GNU GPL-3.0-or-later (fork projektu skuza-oss/vodka oraz larp).\n\
+- Silnik i launcher Vodka Battlemage: GNU GPL-3.0-or-later.\n\
+- Battlemage Unified (fuadaljami/battlemage-unified v0.8.0, GPL-3.0-or-later): optymalizacje DXIL Xe2, mesh_rest/mesh_run, dispatch overlap, architektura nakładek F9/F10 oraz warstwa larp.\n\
+- VODKA / larp upstream (skuza-oss/vodka oraz LarpCity/CNF, GPL-3.0-or-later).\n\
 - Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): limit list hosta dla Intel Arc (LARP_ARC_LISTS_AHEAD).\n\
 - Suspect (DKSus17/Suspect, GPL-3.0): inspiracja UX launchera (auto-kopie zapisów, Diag ZIP, presety ultrawide).\n\
 - Microsoft Direct3D 12 Agility SDK: pobierane bezpośrednio z NuGet (Microsoft Software License Terms).\n\
@@ -338,8 +342,8 @@ static DE: Strings = Strings {
     cpu_label: "Prozessor:",
     ram_label: "Arbeitsspeicher:",
     profile_label: "Aktives Profil:",
-    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — XeSS + FG 2x, stabiles 4200 MB Budget",
-    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — XeSS + FG 2x, 3600 MB Budget (10 GB VRAM)",
+    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — Engine v2.0, XeSS + FG 2x, 4600 MB VRAM-Budget",
+    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — Engine v2.0, XeSS + FG 2x, 3800 MB Budget (10 GB VRAM)",
     profile_intel_other: "Intel Arc — XeSS-Profil mit sicheren Arc-Workarounds",
     profile_amd: "AMD Radeon — FidelityFX FSR-Profil",
     profile_nvidia: "NVIDIA GeForce — DLSS-Profil",
@@ -358,16 +362,16 @@ static DE: Strings = Strings {
     saves_import_err: "Fehler beim Import:",
     saves_invalid_err: "Ausgewählter Ordner/Archiv ist kein gültiger Spielstand (keine manifest-/Speicherdaten gefunden).",
     mode_section: "3. Startprofil",
-    mode_fg2x_title: "FrameGen 2x (Empfohlen)",
-    mode_fg2x_desc: "720p→1080p XeSS Quality + 2x Frame Generation + XeLL — flüssigstes Gameplay",
+    mode_fg2x_title: "Flüssig 60+ · XeSS + FG (Empfohlen)",
+    mode_fg2x_desc: "XeSS Balanced + Schärfung + XeSS FG 2x/3x/4x — höchste Flüssigkeit & klares Bild",
     mode_native_title: "Nativ (Ohne FG)",
     mode_native_desc: "720p→1080p XeSS Quality ohne Frame Generation — niedrigste Latenz",
-    mode_1080p_fg_title: "Nativ 1080p + FG 2x",
-    mode_1080p_fg_desc: "Series X Profil, XeSS Native AA 1080p + FG 2x — schärferes Bild (B580)",
+    mode_1080p_fg_title: "Hohe Qualität + FG",
+    mode_1080p_fg_desc: "720p→1080p XeSS Quality + Frame Generation — schärferes Bild (B580)",
     resolution_label: "Auflösung:",
     display_label: "Anzeigemodus:",
     fg_mult_label: "FG:",
-    display_recommended_hint: "Empfohlen: borderless — gleichmäßigstes XeSS FG 2x Frame-Pacing, weniger Ruckler & sofortiges Alt+Tab unter Windows 11 / Intel Arc.",
+    display_recommended_hint: "Empfohlen: borderless — gleichmäßigstes XeSS FG Frame-Pacing, weniger Ruckler & sofortiges Alt+Tab unter Windows 11 / Intel Arc.",
     reset_gfx_btn: "Grafik zurücksetzen",
     reset_gfx_ok: "Empfohlene Grafikeinstellungen wiederhergestellt!",
     reset_gfx_backup: "Einstellungen wiederhergestellt! Backup:",
@@ -398,7 +402,9 @@ Diese Software wird \"WIE BESEHEN\" (AS-IS) ohne jede Garantie bereitgestellt. D
 3. UNABHÄNGIGES COMMUNITY-PROJEKT\n\
 Nicht verbunden mit oder unterstützt von Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD oder NVIDIA.\n\n\
 4. OPEN-SOURCE-LIZENZEN & QUELLEN\n\
-- Vodka Battlemage & VODKA / larp: GNU GPL-3.0-or-later (Fork von skuza-oss/vodka und larp).\n\
+- Vodka Battlemage Engine & Launcher: GNU GPL-3.0-or-later.\n\
+- Battlemage Unified (fuadaljami/battlemage-unified v0.8.0, GPL-3.0-or-later): Xe2 DXIL Shader-Optimierungen, mesh_rest/mesh_run, Dispatch-Overlap, F9/F10-Overlay-Architektur & larp-Schicht.\n\
+- VODKA / larp Upstream (skuza-oss/vodka & LarpCity/CNF, GPL-3.0-or-later).\n\
 - Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): Intel-Arc-Befehlslisten-Limit (LARP_ARC_LISTS_AHEAD).\n\
 - Suspect (DKSus17/Suspect, GPL-3.0): Launcher-UX-Inspiration (Auto-Backups, Diagnose-ZIP, Ultrawide-Presets).\n\
 - Microsoft Direct3D 12 Agility SDK: offiziell von Microsoft NuGet.\n\
@@ -435,8 +441,8 @@ static RU: Strings = Strings {
     cpu_label: "Процессор:",
     ram_label: "Оперативная память:",
     profile_label: "Активный профиль:",
-    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — XeSS + FG 2x, стабильный бюджет 4200 МБ",
-    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — XeSS + FG 2x, бюджет 3600 МБ (10 ГБ VRAM)",
+    profile_b580: "Intel Arc B580 (Xe2 Battlemage) — Движок v2.0, XeSS + FG 2x, бюджет 4600 МБ VRAM",
+    profile_b570: "Intel Arc B570 (Xe2 Battlemage) — Движок v2.0, XeSS + FG 2x, бюджет 3800 МБ (10 ГБ VRAM)",
     profile_intel_other: "Intel Arc — профиль XeSS с безопасными обходными решениями Arc",
     profile_amd: "AMD Radeon — профиль FidelityFX FSR",
     profile_nvidia: "NVIDIA GeForce — профиль DLSS",
@@ -455,16 +461,16 @@ static RU: Strings = Strings {
     saves_import_err: "Ошибка импорта сохранения:",
     saves_invalid_err: "Выбранная папка/архив не похожа на корректное сохранение игры (нет файлов manifest).",
     mode_section: "3. Режим запуска",
-    mode_fg2x_title: "FrameGen 2x (Рекомендуется)",
-    mode_fg2x_desc: "720p→1080p XeSS Quality + Генерация кадров 2x + XeLL — максимальная плавность",
+    mode_fg2x_title: "Плавные 60+ · XeSS + FG (Рекомендуется)",
+    mode_fg2x_desc: "XeSS Balanced + резкость + XeSS FG 2x/3x/4x — максимальная плавность и чёткость",
     mode_native_title: "Нативный (без FG)",
     mode_native_desc: "720p→1080p XeSS Quality без генерации кадров — минимальная задержка",
-    mode_1080p_fg_title: "Нативный 1080p + FG 2x",
-    mode_1080p_fg_desc: "Профиль Series X, XeSS Native AA 1080p + FG 2x — более чёткая картинка (B580)",
+    mode_1080p_fg_title: "Высокое качество + FG",
+    mode_1080p_fg_desc: "720p→1080p XeSS Quality + Frame Generation — повышенная чёткость (B580)",
     resolution_label: "Разрешение:",
     display_label: "Режим экрана:",
     fg_mult_label: "FG:",
-    display_recommended_hint: "Рекомендуется: borderless — самый ровный фрейм-пейсинг XeSS FG 2x, меньше статтеров и мгновенный Alt+Tab в Windows 11 / Intel Arc.",
+    display_recommended_hint: "Рекомендуется: borderless — самый ровный фрейм-пейсинг XeSS FG, меньше статтеров и мгновенный Alt+Tab в Windows 11 / Intel Arc.",
     reset_gfx_btn: "Сброс графики (Arc)",
     reset_gfx_ok: "Рекомендуемые настройки графики восстановлены!",
     reset_gfx_backup: "Настройки восстановлены! Копия:",
@@ -495,7 +501,9 @@ static RU: Strings = Strings {
 3. НЕЗАВИСИМЫЙ ПРОЕКТ СООБЩЕСТВА\n\
 Проект не связан и не одобрен Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD или NVIDIA.\n\n\
 4. ОТКРЫТЫЕ ЛИЦЕНЗИИ И ИСТОЧНИКИ\n\
-- Vodka Battlemage и слой VODKA / larp: GNU GPL-3.0-or-later (форк skuza-oss/vodka и larp).\n\
+- Движок и лаунчер Vodka Battlemage: GNU GPL-3.0-or-later.\n\
+- Battlemage Unified (fuadaljami/battlemage-unified v0.8.0, GPL-3.0-or-later): оптимизации DXIL Xe2, mesh_rest/mesh_run, dispatch overlap, архитектура оверлеев F9/F10 и слой larp.\n\
+- VODKA / larp upstream (skuza-oss/vodka и LarpCity/CNF, GPL-3.0-or-later).\n\
 - Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): лимит списков команд Intel Arc (LARP_ARC_LISTS_AHEAD).\n\
 - Suspect (DKSus17/Suspect, GPL-3.0): вдохновение UX лаунчера (автобэкапы сохранений, Diag ZIP, пресеты ultrawide).\n\
 - Microsoft Direct3D 12 Agility SDK: официальная загрузка с Microsoft NuGet.\n\

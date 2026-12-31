@@ -70,22 +70,22 @@ impl HardwareInfo {
 
     pub fn recommended_stream_budget_mb(&self) -> u32 {
         match self.profile {
-            GpuProfile::IntelArcB580 => 4200,
-            GpuProfile::IntelArcB570 => 3600,
+            GpuProfile::IntelArcB580 => 4600,
+            GpuProfile::IntelArcB570 => 3800,
             GpuProfile::IntelArcOther => {
                 if self.vram_mb >= 11500 {
-                    4200
+                    4600
                 } else if self.vram_mb >= 9500 {
-                    3600
+                    3800
                 } else {
                     2800
                 }
             }
             GpuProfile::AmdRadeon | GpuProfile::NvidiaRtx | GpuProfile::Unknown => {
                 if self.vram_mb >= 11500 {
-                    4200
+                    4600
                 } else if self.vram_mb >= 9500 {
-                    3600
+                    3800
                 } else {
                     2800
                 }
