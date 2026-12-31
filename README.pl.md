@@ -9,6 +9,8 @@
 
 > **Warstwa kompatybilności dla Windows zoptymalizowana pod Intel Arc B580 / B570 (Xe2 Battlemage) oraz prosty launcher 1-klik — społecznościowy fork [skuza-oss/vodka](https://github.com/skuza-oss/vodka) / `larp`.**
 
+[![Najnowsze wydanie](https://img.shields.io/github/v/release/popeyexgamer-dev/vodka-battlemage?label=Wydanie&color=00C7FD)](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest)
+[![Pobrania](https://img.shields.io/github/downloads/popeyexgamer-dev/vodka-battlemage/total?label=Pobrania&color=2ea44f)](https://github.com/popeyexgamer-dev/vodka-battlemage/releases)
 [![Licencja: GPL v3](https://img.shields.io/badge/Licencja-GPLv3-blue.svg)](LICENSE)
 [![Platforma: Windows x64](https://img.shields.io/badge/Platforma-Windows%2010%2F11%20x64-0078D6.svg)](#wymagania)
 [![Docelowe GPU: Intel Arc B580 / B570](https://img.shields.io/badge/GPU-Intel%20Arc%20B580%20%2F%20B570-00C7FD.svg)](#optymalizacje-dla-intel-arc-battlemage)
@@ -30,7 +32,7 @@ Szczegóły: [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) oraz [THIRD_PART
 
 ## 🚀 Szybki start (3 kroki)
 
-1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v1.1.0.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v1.2.0.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Zainstaluj:** Uruchom instalator (instaluje się w katalogu użytkownika `%LOCALAPPDATA%\VodkaBattlemage`, bez uprawnień administratora).
 3. **Graj:**
    - Uruchom **Vodka Battlemage** z Pulpitu lub Menu Start.

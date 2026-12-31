@@ -3,6 +3,9 @@
 ## 1. Vodka Battlemage & Upstream Compatibility Layer
 - **License:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [LICENSE](LICENSE).
 - **Upstream Base:** Forked from [skuza-oss/vodka](https://github.com/skuza-oss/vodka) (`v0.7.3`) and the upstream `larp` compatibility layer.
+- **Additional GPL-3.0-or-later Community Contributions & References:**
+  - **Coroq** (`rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U`, GPL-3.0-or-later): Intel Arc in-flight host list cap scaling (`LARP_ARC_LISTS_AHEAD`, 256 → 1024 when list cutting is active) and Intel Arc XeSS multi-frame-generation guidance.
+  - **Suspect** (`DKSus17/Suspect`, GPL-3.0-or-later): launcher UX inspiration (automatic rolling save backups, diagnostics ZIP export, ultrawide resolution presets, README release/download badges).
 - **Included Hand-Written Shader Replacements (`shaders/replace/`):** Provided under the repository's GPL-3.0-or-later license (no proprietary game assets).
 
 ## 2. Rust Crate Dependencies

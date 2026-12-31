@@ -173,7 +173,7 @@ const _: () = assert!(offset_of!(List, pipeline_shadow) + 32 == 0x560);
 
 /// Maximum recording work units per host command list before cutting
 /// (`LARP_LIST_CUT=0` disables; defaults to `256` on Intel Arc).
-fn list_cut_limit() -> u32 {
+pub(crate) fn list_cut_limit() -> u32 {
     static LIMIT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     *LIMIT.get_or_init(|| {
         let units = match std::env::var("LARP_LIST_CUT")

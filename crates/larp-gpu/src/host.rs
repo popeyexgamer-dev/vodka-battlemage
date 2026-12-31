@@ -5234,6 +5234,32 @@ fn flagged_pieces(flags: &[(usize, u32, bool)]) -> std::collections::HashSet<(us
 /// all at once ran the slots out before.
 const LATE_MOST: usize = 256;
 
+/// Maximum host command lists kept in flight ahead of the card.
+/// On Intel Arc when `LARP_LIST_CUT > 0`, each title list is split into
+/// hundreds of short host lists per frame; raising the cap 4x to 1024
+/// (adapted from Coroq's `COROQ_ARC_LISTS_AHEAD`, GPL-3.0-or-later) prevents
+/// mid-frame CPU stalls waiting for the first 256 short lists to retire.
+/// Set `LARP_ARC_LISTS_AHEAD=0` to restore 256.
+fn late_most() -> usize {
+    static LIMIT: OnceLock<usize> = OnceLock::new();
+    *LIMIT.get_or_init(|| {
+        let disabled = std::env::var("LARP_ARC_LISTS_AHEAD")
+            .ok()
+            .is_some_and(|v| v.trim() == "0");
+        if !disabled && larp_shader::emit::host_is_intel() && crate::list::list_cut_limit() > 0 {
+            let cap = LATE_MOST * 4;
+            tracing::info!(
+                lists_ahead = cap,
+                base = LATE_MOST,
+                "Intel Arc list-cutting active: raised in-flight host lists cap to {cap} (LARP_ARC_LISTS_AHEAD=0 restores {LATE_MOST})"
+            );
+            cap
+        } else {
+            LATE_MOST
+        }
+    })
+}
+
 /// Per host copy, the ranges a submission's shaders may write, as declared
 /// (address, end).
 type Declared = (std::sync::Arc<crate::shadow::Shadow>, Vec<(usize, usize)>);
@@ -11109,14 +11135,15 @@ impl Host {
                 sent_at: sent.sent_at,
             }));
             items.extend(sent.writes.into_iter().map(|(at, what, bytes, mark)| Late::Write(at, what, bytes, mark)));
-            *flying >= LATE_MOST
+            *flying >= late_most()
         };
         LATE_STATS[0].fetch_add(1, Ordering::Relaxed);
         RELAY_MOVED.notify_one();
         crate::submitzones::to(crate::submitzones::Place::Most);
         if most {
             // Until there are fewer, not until there are none.
-            relay_wait(WHY_MOST, |line| line.lists < LATE_MOST);
+            let limit = late_most();
+            relay_wait(WHY_MOST, |line| line.lists < limit);
         } else {
             LINE_MOVED.notify_one();
         }

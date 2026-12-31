@@ -80,6 +80,7 @@ pub struct Strings {
     pub mode_1080p_fg_desc: &'static str,
     pub resolution_label: &'static str,
     pub display_label: &'static str,
+    pub fg_mult_label: &'static str,
     pub display_recommended_hint: &'static str,
     pub reset_gfx_btn: &'static str,
     pub reset_gfx_ok: &'static str,
@@ -88,6 +89,10 @@ pub struct Strings {
     pub logs_btn: &'static str,
     pub copy_diag_btn: &'static str,
     pub diag_copied: &'static str,
+    pub diag_zip_btn: &'static str,
+    pub diag_zip_ok: &'static str,
+    pub diag_zip_err: &'static str,
+    pub share_hw_btn: &'static str,
     pub runtimes_ready: &'static str,
     pub runtimes_missing: &'static str,
     pub install_runtimes_btn: &'static str,
@@ -167,6 +172,7 @@ static EN: Strings = Strings {
     mode_1080p_fg_desc: "Series X profile, XeSS Native AA 1080p + FG 2x — sharper visuals (B580)",
     resolution_label: "Resolution:",
     display_label: "Display:",
+    fg_mult_label: "FG:",
     display_recommended_hint: "Recommended: borderless — smoothest XeSS FG 2x frame pacing, lowest stutter & instant Alt+Tab on Windows 11 / Intel Arc.",
     reset_gfx_btn: "Reset Graphic Settings",
     reset_gfx_ok: "Recommended graphic settings restored!",
@@ -175,6 +181,10 @@ static EN: Strings = Strings {
     logs_btn: "Logs",
     copy_diag_btn: "Copy Info",
     diag_copied: "Diagnostics copied! Ready to paste into GitHub Issues.",
+    diag_zip_btn: "Diag ZIP",
+    diag_zip_ok: "Diagnostics ZIP saved to Desktop!",
+    diag_zip_err: "Diagnostics ZIP failed:",
+    share_hw_btn: "Report PC/FPS",
     runtimes_ready: "Required runtimes (D3D12, Upscaler/FG, SDL3): READY",
     runtimes_missing: "Missing runtimes — will download automatically from official publishers:",
     install_runtimes_btn: "Install Runtimes Now",
@@ -195,6 +205,8 @@ This software is provided \"AS IS\", without warranty of any kind. The authors a
 Not affiliated with, endorsed by, or associated with Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD, or NVIDIA.\n\n\
 4. OPEN-SOURCE LICENSES & CREDITS\n\
 - Vodka Battlemage & VODKA / larp layer: GNU GPL-3.0-or-later (fork of skuza-oss/vodka and larp).\n\
+- Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): Intel Arc in-flight host lists cap (LARP_ARC_LISTS_AHEAD).\n\
+- Suspect (DKSus17/Suspect, GPL-3.0): community launcher UX inspiration (save auto-backups, diagnostics ZIP, ultrawide presets).\n\
 - Microsoft Direct3D 12 Agility SDK: downloaded directly from Microsoft NuGet under Microsoft Software License Terms.\n\
 - Intel XeSS SDK (XeSS / XeSS-FG / XeLL): downloaded directly from Intel official releases under Intel Simplified Software License.\n\
 - SDL3: downloaded directly from libsdl-org under zlib License.\n\
@@ -257,6 +269,7 @@ static PL: Strings = Strings {
     mode_1080p_fg_desc: "Profil Series X, XeSS Native AA 1080p + FG 2x — ostrzejszy obraz (zalecane B580)",
     resolution_label: "Rozdzielczość:",
     display_label: "Tryb ekranu:",
+    fg_mult_label: "FG:",
     display_recommended_hint: "Zalecany: borderless — najrówniejszy frame pacing XeSS FG 2x, mniej przycięć i błyskawiczny Alt+Tab na Windows 11 / Intel Arc.",
     reset_gfx_btn: "Resetuj grafikę (Arc)",
     reset_gfx_ok: "Przywrócono zalecane ustawienia graficzne!",
@@ -265,6 +278,10 @@ static PL: Strings = Strings {
     logs_btn: "Logi",
     copy_diag_btn: "Kopiuj info",
     diag_copied: "Skopiowano diagnostykę! Możesz wkleić w GitHub Issues.",
+    diag_zip_btn: "Diag ZIP",
+    diag_zip_ok: "Zapisano archiwum diagnostyczne na Pulpicie!",
+    diag_zip_err: "Błąd tworzenia Diag ZIP:",
+    share_hw_btn: "Zgłoś PC/FPS",
     runtimes_ready: "Wymagane biblioteki (D3D12, Upscaler/FG, SDL3): GOTOWE",
     runtimes_missing: "Brakujące biblioteki runtime — pobiorą się automatycznie z oficjalnych źródeł:",
     install_runtimes_btn: "Pobierz biblioteki teraz",
@@ -285,6 +302,8 @@ Oprogramowanie jest udostępniane w stanie takim, w jakim jest (\"AS IS\"), bez 
 Projekt nie jest powiązany, wspierany ani zatwierdzony przez Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD ani NVIDIA.\n\n\
 4. LICENCJE OPEN-SOURCE I PODZIĘKOWANIA\n\
 - Vodka Battlemage & warstwa VODKA / larp: GNU GPL-3.0-or-later (fork projektu skuza-oss/vodka oraz larp).\n\
+- Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): limit list hosta dla Intel Arc (LARP_ARC_LISTS_AHEAD).\n\
+- Suspect (DKSus17/Suspect, GPL-3.0): inspiracja UX launchera (auto-kopie zapisów, Diag ZIP, presety ultrawide).\n\
 - Microsoft Direct3D 12 Agility SDK: pobierane bezpośrednio z NuGet (Microsoft Software License Terms).\n\
 - Intel XeSS SDK (XeSS / XeSS-FG / XeLL): pobierane bezpośrednio z oficjalnego wydania Intel (Intel Simplified Software License).\n\
 - SDL3: pobierane z oficjalnego wydania libsdl-org (zlib License).\n\
@@ -347,6 +366,7 @@ static DE: Strings = Strings {
     mode_1080p_fg_desc: "Series X Profil, XeSS Native AA 1080p + FG 2x — schärferes Bild (B580)",
     resolution_label: "Auflösung:",
     display_label: "Anzeigemodus:",
+    fg_mult_label: "FG:",
     display_recommended_hint: "Empfohlen: borderless — gleichmäßigstes XeSS FG 2x Frame-Pacing, weniger Ruckler & sofortiges Alt+Tab unter Windows 11 / Intel Arc.",
     reset_gfx_btn: "Grafik zurücksetzen",
     reset_gfx_ok: "Empfohlene Grafikeinstellungen wiederhergestellt!",
@@ -355,6 +375,10 @@ static DE: Strings = Strings {
     logs_btn: "Logs",
     copy_diag_btn: "Info kopieren",
     diag_copied: "Diagnose kopiert! Bereit für GitHub Issues.",
+    diag_zip_btn: "Diag-ZIP",
+    diag_zip_ok: "Diagnose-ZIP auf dem Desktop gespeichert!",
+    diag_zip_err: "Diagnose-ZIP fehlgeschlagen:",
+    share_hw_btn: "PC/FPS melden",
     runtimes_ready: "Benötigte Laufzeiten (D3D12, Upscaler/FG, SDL3): BEREIT",
     runtimes_missing: "Fehlende Laufzeiten — werden automatisch von offiziellen Quellen geladen:",
     install_runtimes_btn: "Laufzeiten jetzt installieren",
@@ -375,6 +399,8 @@ Diese Software wird \"WIE BESEHEN\" (AS-IS) ohne jede Garantie bereitgestellt. D
 Nicht verbunden mit oder unterstützt von Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD oder NVIDIA.\n\n\
 4. OPEN-SOURCE-LIZENZEN & QUELLEN\n\
 - Vodka Battlemage & VODKA / larp: GNU GPL-3.0-or-later (Fork von skuza-oss/vodka und larp).\n\
+- Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): Intel-Arc-Befehlslisten-Limit (LARP_ARC_LISTS_AHEAD).\n\
+- Suspect (DKSus17/Suspect, GPL-3.0): Launcher-UX-Inspiration (Auto-Backups, Diagnose-ZIP, Ultrawide-Presets).\n\
 - Microsoft Direct3D 12 Agility SDK: offiziell von Microsoft NuGet.\n\
 - Intel XeSS SDK (XeSS / XeSS-FG / XeLL): offiziell von Intel.\n\
 - SDL3: offiziell von libsdl-org (zlib License).\n\
@@ -437,6 +463,7 @@ static RU: Strings = Strings {
     mode_1080p_fg_desc: "Профиль Series X, XeSS Native AA 1080p + FG 2x — более чёткая картинка (B580)",
     resolution_label: "Разрешение:",
     display_label: "Режим экрана:",
+    fg_mult_label: "FG:",
     display_recommended_hint: "Рекомендуется: borderless — самый ровный фрейм-пейсинг XeSS FG 2x, меньше статтеров и мгновенный Alt+Tab в Windows 11 / Intel Arc.",
     reset_gfx_btn: "Сброс графики (Arc)",
     reset_gfx_ok: "Рекомендуемые настройки графики восстановлены!",
@@ -445,6 +472,10 @@ static RU: Strings = Strings {
     logs_btn: "Логи",
     copy_diag_btn: "Копир. инфо",
     diag_copied: "Диагностика скопирована! Вставьте в GitHub Issues.",
+    diag_zip_btn: "Diag ZIP",
+    diag_zip_ok: "Архив диагностики сохранён на Рабочем столе!",
+    diag_zip_err: "Ошибка создания Diag ZIP:",
+    share_hw_btn: "Отчёт ПК/FPS",
     runtimes_ready: "Необходимые библиотеки (D3D12, Upscaler/FG, SDL3): ГОТОВО",
     runtimes_missing: "Отсутствующие библиотеки — загрузятся автоматически с официальных источников:",
     install_runtimes_btn: "Установить библиотеки",
@@ -465,6 +496,8 @@ static RU: Strings = Strings {
 Проект не связан и не одобрен Rockstar Games, Take-Two Interactive, Microsoft, Intel Corporation, AMD или NVIDIA.\n\n\
 4. ОТКРЫТЫЕ ЛИЦЕНЗИИ И ИСТОЧНИКИ\n\
 - Vodka Battlemage и слой VODKA / larp: GNU GPL-3.0-or-later (форк skuza-oss/vodka и larp).\n\
+- Coroq (rad:z4UZCHMaBaq3yLXwHoG1q5DXVQL5U, GPL-3.0-or-later): лимит списков команд Intel Arc (LARP_ARC_LISTS_AHEAD).\n\
+- Suspect (DKSus17/Suspect, GPL-3.0): вдохновение UX лаунчера (автобэкапы сохранений, Diag ZIP, пресеты ultrawide).\n\
 - Microsoft Direct3D 12 Agility SDK: официальная загрузка с Microsoft NuGet.\n\
 - Intel XeSS SDK (XeSS / XeSS-FG / XeLL): официальный релиз Intel.\n\
 - SDL3: официальный релиз libsdl-org (zlib License).\n\

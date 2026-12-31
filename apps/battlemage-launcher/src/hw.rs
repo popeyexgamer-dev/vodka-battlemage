@@ -14,6 +14,7 @@ use windows_sys::Win32::System::Registry::{
     HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegGetValueW, RegOpenKeyExW,
 };
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GpuProfile {
@@ -37,6 +38,7 @@ pub struct HardwareInfo {
     pub cpu_name: String,
     pub cpu_threads: usize,
     pub ram_mb: u64,
+    pub native_resolution: Option<(u32, u32)>,
 }
 
 impl HardwareInfo {
@@ -49,6 +51,7 @@ impl HardwareInfo {
             .map(|n| n.get())
             .unwrap_or(8);
         let ram_mb = detect_ram_mb();
+        let native_resolution = detect_primary_resolution();
 
         Self {
             gpu_name,
@@ -61,6 +64,7 @@ impl HardwareInfo {
             cpu_name,
             cpu_threads,
             ram_mb,
+            native_resolution,
         }
     }
 
@@ -149,6 +153,34 @@ impl HardwareInfo {
             self.profile,
             GpuProfile::IntelArcB580 | GpuProfile::IntelArcB570
         )
+    }
+
+    pub fn supports_xess_mfg(&self) -> bool {
+        self.is_intel()
+    }
+
+    pub fn available_resolutions(&self) -> Vec<String> {
+        let mut list = Vec::new();
+        if let Some((w, h)) = self.native_resolution {
+            list.push(format!("{w}x{h}"));
+        }
+        for preset in [
+            "1920x1080",
+            "2560x1440",
+            "1280x720",
+            "1920x1200",
+            "2560x1080",
+            "2560x1600",
+            "3440x1440",
+            "3840x1080",
+            "3840x1600",
+            "3840x2160",
+        ] {
+            if !list.iter().any(|existing| existing == preset) {
+                list.push(preset.to_string());
+            }
+        }
+        list
     }
 
     pub fn has_low_ram(&self) -> bool {
@@ -372,6 +404,15 @@ fn detect_ram_mb() -> u64 {
         }
     }
     0
+}
+
+fn detect_primary_resolution() -> Option<(u32, u32)> {
+    let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+    if w >= 800 && h >= 600 && w <= 7680 && h <= 4320 {
+        Some((w as u32, h as u32))
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]

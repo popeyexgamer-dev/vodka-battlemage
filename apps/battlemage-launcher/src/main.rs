@@ -25,6 +25,10 @@ enum LaunchMode {
     Native1080pFg2x,
 }
 
+fn default_fg_mult() -> String {
+    "2x".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct LauncherConfig {
     game_dir: String,
@@ -32,6 +36,8 @@ struct LauncherConfig {
     resolution: String,
     display_mode: String,
     lang: Option<String>,
+    #[serde(default = "default_fg_mult")]
+    fg_multiplier: String,
 }
 
 impl Default for LauncherConfig {
@@ -42,6 +48,7 @@ impl Default for LauncherConfig {
             resolution: "1920x1080".to_string(),
             display_mode: "borderless".to_string(),
             lang: None,
+            fg_multiplier: default_fg_mult(),
         }
     }
 }
@@ -81,7 +88,7 @@ struct VodkaBattlemageApp {
     save_status_err: Option<String>,
     gfx_reset_ok: Option<String>,
     gfx_reset_err: Option<String>,
-    diag_copied_until: Option<std::time::Instant>,
+    footer_notice: Option<(String, std::time::Instant, bool)>,
     show_licenses: bool,
     logo_tex: Option<egui::TextureHandle>,
     simulate_update: bool,
@@ -97,7 +104,10 @@ impl VodkaBattlemageApp {
             .unwrap_or_else(|| PathBuf::from("."));
 
         let hw = HardwareInfo::detect();
-        let cfg = load_config();
+        let mut cfg = load_config();
+        if !matches!(cfg.fg_multiplier.as_str(), "2x" | "3x" | "4x") {
+            cfg.fg_multiplier = default_fg_mult();
+        }
         let lang = cfg
             .lang
             .as_deref()
@@ -124,7 +134,7 @@ impl VodkaBattlemageApp {
             save_status_err: None,
             gfx_reset_ok: None,
             gfx_reset_err: None,
-            diag_copied_until: None,
+            footer_notice: None,
             show_licenses: false,
             logo_tex,
             simulate_update,
@@ -422,6 +432,9 @@ impl VodkaBattlemageApp {
             seed_default_intel_settings_if_missing();
         }
 
+        // Effective Frame Generation multiplier (3x/4x XeSS MFG available on Intel Arc)
+        let fg_mult = self.effective_fg_multiplier();
+
         // Mode-specific upscaler & Frame Generation settings
         match self.cfg.mode {
             LaunchMode::Native => {
@@ -432,22 +445,25 @@ impl VodkaBattlemageApp {
             }
             LaunchMode::FrameGen2x => {
                 cmd.env("LARP_UPSCALER_SCALE", "0.6666667")
-                    .env("LARP_FRAME_GENERATION", "2x")
+                    .env("LARP_FRAME_GENERATION", fg_mult)
                     .env("LARP_FRAME_GENERATOR", fg_gen);
                 if fg_gen == "xess" {
-                    cmd.env("LARP_XESS_FG", "2x");
+                    cmd.env("LARP_XESS_FG", fg_mult);
                 }
             }
             LaunchMode::Native1080pFg2x => {
                 cmd.env("LARP_UPSCALER_SCALE", "1.0")
                     .env("LARP_SHARPENING", "0.2")
-                    .env("LARP_FRAME_GENERATION", "2x")
+                    .env("LARP_FRAME_GENERATION", fg_mult)
                     .env("LARP_FRAME_GENERATOR", fg_gen);
                 if fg_gen == "xess" {
-                    cmd.env("LARP_XESS_FG", "2x");
+                    cmd.env("LARP_XESS_FG", fg_mult);
                 }
             }
         }
+
+        // Rolling automatic save backup before launch (keeps newest 5 backups; never blocks launch)
+        let _ = auto_backup_saves_before_launch();
 
         save_config(&self.cfg);
         match cmd.spawn() {
@@ -641,13 +657,13 @@ impl eframe::App for VodkaBattlemageApp {
         if self.update_rx.is_some()
             || self.install_rx.is_some()
             || self.self_update_rx.is_some()
-            || self.diag_copied_until.is_some()
+            || self.footer_notice.is_some()
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
         }
-        if let Some(until) = self.diag_copied_until {
-            if std::time::Instant::now() >= until {
-                self.diag_copied_until = None;
+        if let Some((_, until, _)) = &self.footer_notice {
+            if std::time::Instant::now() >= *until {
+                self.footer_notice = None;
             }
         }
 
@@ -715,13 +731,13 @@ impl eframe::App for VodkaBattlemageApp {
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        if self.diag_copied_until.is_some() {
-                            ui.label(
-                                egui::RichText::new(s.diag_copied)
-                                    .size(11.5)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(95, 220, 140)),
-                            );
+                        if let Some((msg, _, is_err)) = &self.footer_notice {
+                            let col = if *is_err {
+                                egui::Color32::from_rgb(255, 130, 130)
+                            } else {
+                                egui::Color32::from_rgb(95, 220, 140)
+                            };
+                            ui.label(egui::RichText::new(msg).size(11.5).strong().color(col));
                         } else {
                             match &self.update_state {
                                 UpdateState::Checking => {
@@ -769,19 +785,37 @@ impl eframe::App for VodkaBattlemageApp {
                             if ui.small_button(s.github_btn).clicked() {
                                 open_url(&format!("https://github.com/{}", updater::GITHUB_REPO));
                             }
-                            if ui.small_button(s.logs_btn).clicked() {
-                                open_data_logs_folder();
-                            }
-                            if ui.small_button(s.copy_diag_btn).clicked() {
-                                let report = self.build_diagnostics_markdown();
-                                ctx.copy_text(report);
-                                self.diag_copied_until =
-                                    Some(std::time::Instant::now() + std::time::Duration::from_secs(4));
-                            }
                             if ui.small_button(s.update_check_btn).clicked() {
                                 self.start_update_check();
                             }
                         });
+                    });
+                    ui.add_space(3.0);
+                    ui.horizontal(|ui| {
+                        if ui.small_button(s.logs_btn).clicked() {
+                            open_data_logs_folder();
+                        }
+                        if ui.small_button(s.copy_diag_btn).clicked() {
+                            let report = self.build_diagnostics_markdown();
+                            ctx.copy_text(report);
+                            self.set_footer_notice(s.diag_copied.to_string(), false);
+                        }
+                        if ui.small_button(s.diag_zip_btn).clicked() {
+                            match self.export_diagnostics_zip() {
+                                Ok(_) => {
+                                    self.set_footer_notice(s.diag_zip_ok.to_string(), false);
+                                }
+                                Err(e) => {
+                                    self.set_footer_notice(
+                                        format!("{} {e}", s.diag_zip_err),
+                                        true,
+                                    );
+                                }
+                            }
+                        }
+                        if ui.small_button(s.share_hw_btn).clicked() {
+                            self.open_github_hardware_report();
+                        }
                     });
                     ui.add_space(2.0);
                     ui.label(
@@ -1244,15 +1278,17 @@ impl eframe::App for VodkaBattlemageApp {
 
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
+                            let resolutions = self.hw.available_resolutions();
                             ui.label(s.resolution_label);
                             egui::ComboBox::from_id_salt("res_combo")
+                                .width(102.0)
                                 .selected_text(&self.cfg.resolution)
                                 .show_ui(ui, |ui| {
-                                    for r in ["1920x1080", "2560x1440", "1280x720"] {
+                                    for r in &resolutions {
                                         if ui
                                             .selectable_value(
                                                 &mut self.cfg.resolution,
-                                                r.to_string(),
+                                                r.clone(),
                                                 r,
                                             )
                                             .changed()
@@ -1262,9 +1298,10 @@ impl eframe::App for VodkaBattlemageApp {
                                     }
                                 });
 
-                            ui.add_space(16.0);
+                            ui.add_space(8.0);
                             ui.label(s.display_label);
                             egui::ComboBox::from_id_salt("disp_combo")
+                                .width(88.0)
                                 .selected_text(&self.cfg.display_mode)
                                 .show_ui(ui, |ui| {
                                     for d in ["borderless", "fullscreen", "windowed"] {
@@ -1280,6 +1317,31 @@ impl eframe::App for VodkaBattlemageApp {
                                         }
                                     }
                                 });
+
+                            if self.hw.supports_xess_mfg() {
+                                ui.add_space(8.0);
+                                let fg_enabled = self.cfg.mode != LaunchMode::Native;
+                                ui.add_enabled_ui(fg_enabled, |ui| {
+                                    ui.label(s.fg_mult_label);
+                                    egui::ComboBox::from_id_salt("fg_mult_combo")
+                                        .width(48.0)
+                                        .selected_text(&self.cfg.fg_multiplier)
+                                        .show_ui(ui, |ui| {
+                                            for m in ["2x", "3x", "4x"] {
+                                                if ui
+                                                    .selectable_value(
+                                                        &mut self.cfg.fg_multiplier,
+                                                        m.to_string(),
+                                                        m,
+                                                    )
+                                                    .changed()
+                                                {
+                                                    changed = true;
+                                                }
+                                            }
+                                        });
+                                });
+                            }
 
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if ui.button(s.reset_gfx_btn).clicked() {
@@ -1666,6 +1728,26 @@ fn sanitize_user_paths(text: &str) -> String {
 }
 
 impl VodkaBattlemageApp {
+    fn set_footer_notice(&mut self, msg: String, is_error: bool) {
+        self.footer_notice = Some((
+            msg,
+            std::time::Instant::now() + std::time::Duration::from_secs(5),
+            is_error,
+        ));
+    }
+
+    fn effective_fg_multiplier(&self) -> &'static str {
+        if self.hw.supports_xess_mfg() {
+            match self.cfg.fg_multiplier.as_str() {
+                "3x" => "3x",
+                "4x" => "4x",
+                _ => "2x",
+            }
+        } else {
+            "2x"
+        }
+    }
+
     fn build_diagnostics_markdown(&self) -> String {
         let driver = self
             .hw
@@ -1677,11 +1759,21 @@ impl VodkaBattlemageApp {
             Some(false) => "OFF",
             None => "unknown",
         };
+        let native_res = self
+            .hw
+            .native_resolution
+            .map(|(w, h)| format!("{w}x{h}"))
+            .unwrap_or_else(|| "unknown".to_string());
         let missing = self.missing_runtime_components();
         let runtimes = if missing.is_empty() {
             "READY".to_string()
         } else {
             format!("MISSING ({})", missing.join(", "))
+        };
+        let fg_mult = if self.cfg.mode == LaunchMode::Native {
+            "off"
+        } else {
+            self.effective_fg_multiplier()
         };
 
         let mut report = format!(
@@ -1689,9 +1781,9 @@ impl VodkaBattlemageApp {
             - **Launcher:** v{APP_VERSION}\n\
             - **GPU:** {} ({:.1} GB VRAM, VID `{:#06x}`, DID `{:#06x}`)\n\
             - **GPU Driver:** `{driver}` | **Resizable BAR:** `{rebar}`\n\
-            - **Profile:** `{:?}` (Stream budget: {} MB, Upscaler: `{}`, FG: `{}`)\n\
+            - **Profile:** `{:?}` (Stream budget: {} MB, Upscaler: `{}`, FG: `{}` `{fg_mult}`)\n\
             - **CPU:** {} ({} threads)\n\
-            - **RAM:** {:.1} GB\n\
+            - **RAM:** {:.1} GB | **Native Monitor:** `{native_res}`\n\
             - **Preset:** `{:?}` | **Resolution:** `{}` | **Display:** `{}`\n\
             - **Runtimes:** {runtimes}\n",
             self.hw.gpu_name,
@@ -1731,6 +1823,211 @@ impl VodkaBattlemageApp {
         }
         report
     }
+
+    fn export_diagnostics_zip(&self) -> Result<PathBuf, String> {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let stage_dir = std::env::temp_dir().join(format!("vb_diag_{ts}"));
+        let _ = std::fs::remove_dir_all(&stage_dir);
+        std::fs::create_dir_all(&stage_dir).map_err(|e| e.to_string())?;
+
+        std::fs::write(
+            stage_dir.join("system-info.md"),
+            self.build_diagnostics_markdown(),
+        )
+        .map_err(|e| e.to_string())?;
+
+        if let Some(dir) = title_data_dir() {
+            let settings = dir.join("settings.ini");
+            if settings.is_file() {
+                let _ = std::fs::copy(&settings, stage_dir.join("settings.ini"));
+            }
+            let crashes = dir.join("crashes.log");
+            if let Ok(raw) = std::fs::read_to_string(&crashes) {
+                let tail: Vec<&str> = raw
+                    .lines()
+                    .rev()
+                    .filter(|l| !l.trim().is_empty())
+                    .take(300)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                let sanitized = sanitize_user_paths(&tail.join("\r\n"));
+                let _ = std::fs::write(stage_dir.join("crashes-tail.log"), sanitized);
+            }
+        }
+
+        let out_dir = std::env::var_os("USERPROFILE")
+            .map(|p| PathBuf::from(p).join("Desktop"))
+            .filter(|p| p.is_dir())
+            .or_else(title_data_dir)
+            .unwrap_or_else(std::env::temp_dir);
+        let zip_path = out_dir.join(format!("VodkaBattlemage-Diagnostics-{ts}.zip"));
+        let ps_src = stage_dir
+            .join("*")
+            .to_string_lossy()
+            .replace('\'', "''");
+        let ps_dst = zip_path.to_string_lossy().replace('\'', "''");
+        let ps_cmd = format!(
+            "Compress-Archive -Path '{ps_src}' -DestinationPath '{ps_dst}' -Force"
+        );
+        let out = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &ps_cmd,
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+        let _ = std::fs::remove_dir_all(&stage_dir);
+
+        match out {
+            Ok(o) if o.status.success() && zip_path.is_file() => {
+                let _ = Command::new("explorer.exe")
+                    .arg(format!("/select,{}", zip_path.display()))
+                    .spawn();
+                Ok(zip_path)
+            }
+            Ok(o) => {
+                let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+                Err(if err.is_empty() {
+                    format!("Compress-Archive exited with {}", o.status)
+                } else {
+                    err
+                })
+            }
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    fn open_github_hardware_report(&self) {
+        let driver = self
+            .hw
+            .driver_version
+            .as_deref()
+            .unwrap_or("unknown");
+        let rebar = match self.hw.rebar_supported {
+            Some(true) => "ON",
+            Some(false) => "OFF",
+            None => "unknown",
+        };
+        let fg_mult = if self.cfg.mode == LaunchMode::Native {
+            "off"
+        } else {
+            self.effective_fg_multiplier()
+        };
+        let title = format!("[Hardware Report] {} — v{APP_VERSION}", self.hw.gpu_name);
+        let body = format!(
+            "### PC / FPS Report — Vodka Battlemage v{APP_VERSION}\n\
+            - **GPU:** {} ({:.1} GB VRAM)\n\
+            - **Driver:** `{driver}` | **ReBAR:** `{rebar}`\n\
+            - **CPU:** {} ({} threads)\n\
+            - **RAM:** {:.1} GB\n\
+            - **Preset:** `{:?}` | **Resolution:** `{}` | **Display:** `{}` | **FG:** `{fg_mult}`\n\n\
+            ### Performance & Stability (please fill in)\n\
+            - **Average Native FPS:** \n\
+            - **FPS with Frame Generation:** \n\
+            - **Stability / Glitches / Notes:** \n",
+            self.hw.gpu_name,
+            self.hw.vram_mb as f64 / 1024.0,
+            self.hw.cpu_name,
+            self.hw.cpu_threads,
+            self.hw.ram_mb as f64 / 1024.0,
+            self.cfg.mode,
+            self.cfg.resolution,
+            self.cfg.display_mode,
+        );
+        let url = format!(
+            "https://github.com/{}/issues/new?title={}&body={}",
+            updater::GITHUB_REPO,
+            url_encode_query(&title),
+            url_encode_query(&body),
+        );
+        open_url(&url);
+    }
+}
+
+fn url_encode_query(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for &b in s.as_bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            b' ' => out.push_str("%20"),
+            _ => {
+                use std::fmt::Write;
+                let _ = write!(&mut out, "%{b:02X}");
+            }
+        }
+    }
+    out
+}
+
+const MAX_AUTO_SAVE_BACKUPS: usize = 5;
+
+fn auto_backup_saves_before_launch() -> std::io::Result<Option<PathBuf>> {
+    let Some(saves_root) = saves_root_dir() else {
+        return Ok(None);
+    };
+    let Some(data_dir) = title_data_dir() else {
+        return Ok(None);
+    };
+    let backups_dir = data_dir.join("saves_autobackup");
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let stamp = format!("auto_{ts:012}");
+    auto_backup_saves_with_stamp(&saves_root, &backups_dir, &stamp, MAX_AUTO_SAVE_BACKUPS)
+}
+
+fn auto_backup_saves_with_stamp(
+    saves_root: &Path,
+    backups_dir: &Path,
+    stamp: &str,
+    max_keep: usize,
+) -> std::io::Result<Option<PathBuf>> {
+    let has_files = saves_root.is_dir()
+        && std::fs::read_dir(saves_root)
+            .map(|mut rd| rd.next().is_some())
+            .unwrap_or(false);
+    if !has_files {
+        return Ok(None);
+    }
+
+    std::fs::create_dir_all(backups_dir)?;
+    let dst = backups_dir.join(stamp);
+    if !dst.exists() {
+        copy_dir_recursive(saves_root, &dst)?;
+    }
+
+    let mut entries: Vec<(String, PathBuf)> = std::fs::read_dir(backups_dir)?
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            if p.is_dir() {
+                let name = e.file_name().to_string_lossy().to_string();
+                if name.starts_with("auto_") {
+                    return Some((name, p));
+                }
+            }
+            None
+        })
+        .collect();
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    if entries.len() > max_keep {
+        let remove_count = entries.len() - max_keep;
+        for (_, old_path) in entries.into_iter().take(remove_count) {
+            let _ = std::fs::remove_dir_all(old_path);
+        }
+    }
+    Ok(Some(dst))
 }
 
 fn open_url(url: &str) {
@@ -1944,13 +2241,14 @@ fn main() -> eframe::Result<()> {
     if args.iter().any(|a| a == "--print-hw") {
         let hw = HardwareInfo::detect();
         println!(
-            "GPU={} VID={:#06x} DID={:#06x} VRAM={}MB DRIVER={} REBAR={:?} PROFILE={:?} CPU={} THREADS={} RAM={}MB BUDGET={} UPSCALER={} FG={}",
+            "GPU={} VID={:#06x} DID={:#06x} VRAM={}MB DRIVER={} REBAR={:?} NATIVE_RES={:?} PROFILE={:?} CPU={} THREADS={} RAM={}MB BUDGET={} UPSCALER={} FG={}",
             hw.gpu_name,
             hw.vendor_id,
             hw.device_id,
             hw.vram_mb,
             hw.driver_version.as_deref().unwrap_or("unknown"),
             hw.rebar_supported,
+            hw.native_resolution,
             hw.profile,
             hw.cpu_name,
             hw.cpu_threads,
@@ -1965,8 +2263,8 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(format!("Vodka Battlemage v{APP_VERSION}"))
-        .with_inner_size([700.0, 820.0])
-        .with_min_inner_size([640.0, 660.0]);
+        .with_inner_size([700.0, 845.0])
+        .with_min_inner_size([640.0, 680.0]);
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(std::sync::Arc::new(icon));
     }
@@ -1981,4 +2279,52 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(move |cc| Ok(Box::new(VodkaBattlemageApp::new(cc, simulate_update)))),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn url_encode_query_escapes_special_chars() {
+        assert_eq!(url_encode_query("Arc B580 + FG"), "Arc%20B580%20%2B%20FG");
+        assert_eq!(url_encode_query("a=1&b=2\nc"), "a%3D1%26b%3D2%0Ac");
+    }
+
+    #[test]
+    fn auto_backup_prunes_to_max_keep() {
+        let base = std::env::temp_dir().join(format!(
+            "vb_test_autobak_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let saves = base.join("saves");
+        let backups = base.join("saves_autobackup");
+        std::fs::create_dir_all(&saves).unwrap();
+        std::fs::write(saves.join("manifest"), b"ok").unwrap();
+
+        for i in 1..=7u32 {
+            let stamp = format!("auto_{i:012}");
+            let res = auto_backup_saves_with_stamp(&saves, &backups, &stamp, 5).unwrap();
+            assert!(res.is_some());
+        }
+
+        let mut names: Vec<String> = std::fs::read_dir(&backups)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            vec![
+                "auto_000000000003",
+                "auto_000000000004",
+                "auto_000000000005",
+                "auto_000000000006",
+                "auto_000000000007",
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }
