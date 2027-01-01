@@ -32,7 +32,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
 
 ## 🚀 Schnellstart (3 Schritte)
 
-1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.1.0.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
+1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.2.0.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
 2. **Installieren:** Starte den Installer (installiert benutzerbezogen in `%LOCALAPPDATA%\VodkaBattlemage`, keine Administratorrechte nötig).
 3. **Spielen:**
    - Öffne **Vodka Battlemage** über den Desktop oder das Startmenü.
@@ -48,6 +48,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
   - Native Windows-x64-Anwendung (kein .NET, kein WebView2, kein Node.js erforderlich).
   - **4 Sprachen (`EN | PL | DE | RU`)** — Englisch als Standard, sofort umschaltbar in der Kopfzeile.
   - **Kein Hintergrund-Overhead:** schließt sich automatisch beim Spielstart, sodass 100 % von GPU und VRAM dem Spiel zur Verfügung stehen.
+  - **Integrierter Mod-Manager (`Mods`-Tab):** füge `.dll`-, `.asi`- oder `.zip`-Mods mit einem Klick hinzu (inkl. `ViceHook.dll`-Unterstützung), aktiviere/deaktiviere einzelne Mods ohne Shader-Neuaufbau (`Cache: NONE`) oder installiere beliebte Community-Mods direkt von ihren offiziellen GitHub-Releases (**ViceX**, **Kerosene**, **Modmee Character Editor**, **x3GPS**, **Achievements**, **Exit Game**, **PandaMart**).
   - **Integrierter Spielstand-Import:** importiere einen Spielstand-Ordner oder ein `.zip`-Archiv mit einem Klick (automatische Strukturerkennung + automatisches Backup vorhandener Spielstände in `saves.bak_<Zeitstempel>`), plus direkter Button **Speicherordner öffnen**.
   - **Integrierte Update-Prüfung:** prüft beim Start GitHub Releases und zeigt oben im Hauptfenster ein auffälliges **rotes Update-Banner**, sobald eine neue Version verfügbar ist.
   - **Automatische Hardware-Erkennung & 16-GB-RAM-Anti-Swap-Modus:** erkennt GPU/VRAM über DXGI, CPU und RAM. Bei **24–32+ GB RAM** bleibt das volle Stream-Budget (`4600 MB` Arc B580 / `3800 MB` Arc B570) aktiv. Bei **≤16 GB RAM** aktiviert der Launcher automatisch den **Anti-Swap-Modus** (`2600 MB` / `2200 MB` Budget, `LARP_KEEP_DRAWN_PIPELINES=0`, `128 MB` Blob-Limit, 2 Preload-/DirectStorage-Worker, kompakte Heaps & angepasste `settings.ini`), um 10-FPS-Auslagerung und SSD-Verschleiß ohne Shader-Neuaufbau (`Cache: NONE`) zu verhindern.

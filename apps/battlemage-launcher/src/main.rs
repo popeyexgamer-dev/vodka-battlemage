@@ -2,11 +2,15 @@
 
 mod hw;
 mod i18n;
+mod mods;
 mod updater;
 
 use eframe::egui;
 use hw::{GpuProfile, HardwareInfo};
 use i18n::{Lang, strings};
+use mods::{
+    CATALOG_MODS, CatalogManifest, CatalogModDef, CatalogOpMsg, InstalledMod, ModKind,
+};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader};
 use std::os::windows::process::CommandExt;
@@ -70,11 +74,37 @@ enum SelfUpdateUiState {
     Failed(String),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AppTab {
+    Play,
+    Mods,
+}
+
+#[derive(Debug, Clone)]
+enum CatalogBusyState {
+    Idle,
+    Downloading {
+        mod_id: String,
+        downloaded_bytes: u64,
+        total_bytes: Option<u64>,
+    },
+    Extracting {
+        mod_id: String,
+    },
+}
+
 struct VodkaBattlemageApp {
     hw: HardwareInfo,
     cfg: LauncherConfig,
     lang: Lang,
+    active_tab: AppTab,
     exe_dir: PathBuf,
+    installed_mods: Vec<InstalledMod>,
+    catalog_manifest: CatalogManifest,
+    catalog_rx: Option<Receiver<CatalogOpMsg>>,
+    catalog_busy: CatalogBusyState,
+    mods_status_ok: Option<String>,
+    mods_status_err: Option<String>,
     update_state: UpdateState,
     update_rx: Option<Receiver<UpdateState>>,
     self_update_rx: Option<Receiver<SelfUpdateMsg>>,
@@ -115,12 +145,21 @@ impl VodkaBattlemageApp {
             .unwrap_or(Lang::En);
 
         let logo_tex = load_logo_texture(&cc.egui_ctx);
+        let installed_mods = mods::scan_installed_mods(&exe_dir);
+        let catalog_manifest = mods::load_catalog_manifest(&mods::primary_mods_dir(&exe_dir));
 
         let mut app = Self {
             hw,
             cfg,
             lang,
+            active_tab: AppTab::Play,
             exe_dir,
+            installed_mods,
+            catalog_manifest,
+            catalog_rx: None,
+            catalog_busy: CatalogBusyState::Idle,
+            mods_status_ok: None,
+            mods_status_err: None,
             update_state: UpdateState::Checking,
             update_rx: None,
             self_update_rx: None,
@@ -575,7 +614,425 @@ impl VodkaBattlemageApp {
             }
         }
 
+        // Poll community mod catalog install worker
+        let mut catalog_done: Option<(String, Result<String, String>)> = None;
+        if let Some(rx) = &self.catalog_rx {
+            while let Ok(msg) = rx.try_recv() {
+                match msg {
+                    CatalogOpMsg::Progress {
+                        mod_id,
+                        downloaded_bytes,
+                        total_bytes,
+                    } => {
+                        self.catalog_busy = CatalogBusyState::Downloading {
+                            mod_id,
+                            downloaded_bytes,
+                            total_bytes,
+                        };
+                    }
+                    CatalogOpMsg::Extracting { mod_id } => {
+                        self.catalog_busy = CatalogBusyState::Extracting { mod_id };
+                    }
+                    CatalogOpMsg::Done { mod_id, result } => {
+                        catalog_done = Some((mod_id, result));
+                    }
+                }
+            }
+        }
+        if let Some((_mod_id, res)) = catalog_done {
+            self.catalog_rx = None;
+            self.catalog_busy = CatalogBusyState::Idle;
+            self.refresh_mods();
+            let s = strings(self.lang);
+            match res {
+                Ok(label) => {
+                    self.mods_status_ok = Some(format!("{} {label}", s.mods_catalog_ok));
+                    self.mods_status_err = None;
+                }
+                Err(e) => {
+                    self.mods_status_err = Some(e);
+                    self.mods_status_ok = None;
+                }
+            }
+        }
+
         // No background polling once the game has spawned; launcher closes cleanly
+    }
+
+    fn refresh_mods(&mut self) {
+        self.installed_mods = mods::scan_installed_mods(&self.exe_dir);
+        self.catalog_manifest =
+            mods::load_catalog_manifest(&mods::primary_mods_dir(&self.exe_dir));
+    }
+
+    fn active_mods_count(&self) -> usize {
+        self.installed_mods.iter().filter(|m| m.enabled).count()
+    }
+
+    fn start_catalog_install(&mut self, def: CatalogModDef) {
+        if self.catalog_rx.is_some() {
+            return;
+        }
+        self.mods_status_ok = None;
+        self.mods_status_err = None;
+        let mods_dir = mods::primary_mods_dir(&self.exe_dir);
+        let (tx, rx) = mpsc::channel();
+        self.catalog_rx = Some(rx);
+        self.catalog_busy = CatalogBusyState::Downloading {
+            mod_id: def.id.to_string(),
+            downloaded_bytes: 0,
+            total_bytes: None,
+        };
+        std::thread::spawn(move || {
+            mods::install_catalog_mod_worker(def, mods_dir, tx);
+        });
+    }
+
+    fn render_mods_tab(&mut self, ui: &mut egui::Ui, s: &i18n::Strings) {
+        let mods_dir = mods::primary_mods_dir(&self.exe_dir);
+        let catalog_busy = self.catalog_rx.is_some();
+
+        // CARD A: Installed Mods (mods\)
+        card_frame().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(s.mods_installed_section)
+                        .size(14.0)
+                        .strong()
+                        .color(egui::Color32::from_rgb(100, 215, 255)),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(s.mods_refresh_btn).clicked() {
+                        self.refresh_mods();
+                    }
+                    if ui.button(s.mods_open_folder_btn).clicked() {
+                        let _ = std::fs::create_dir_all(&mods_dir);
+                        let _ = Command::new("explorer.exe").arg(&mods_dir).spawn();
+                    }
+                    let add_btn = egui::Button::new(
+                        egui::RichText::new(s.mods_add_btn)
+                            .strong()
+                            .color(egui::Color32::WHITE),
+                    )
+                    .fill(egui::Color32::from_rgb(18, 125, 195));
+                    if ui.add_enabled(!catalog_busy, add_btn).clicked() {
+                        if let Some(files) = rfd::FileDialog::new()
+                            .add_filter("Mods (.dll, .asi, .zip)", &["dll", "asi", "zip"])
+                            .pick_files()
+                        {
+                            let mut added = Vec::new();
+                            let mut errs = Vec::new();
+                            for f in files {
+                                match mods::import_mod_file(&f, &mods_dir) {
+                                    Ok(names) => added.extend(names),
+                                    Err(e) => errs.push(e),
+                                }
+                            }
+                            self.refresh_mods();
+                            if !added.is_empty() {
+                                self.mods_status_ok =
+                                    Some(format!("{} {}", s.mods_added_ok, added.join(", ")));
+                            }
+                            self.mods_status_err = if errs.is_empty() {
+                                None
+                            } else {
+                                Some(errs.join(" | "))
+                            };
+                        }
+                    }
+                });
+            });
+
+            ui.add_space(4.0);
+            ui.label(
+                egui::RichText::new(s.mods_close_game_hint)
+                    .size(11.0)
+                    .color(egui::Color32::from_rgb(150, 170, 192)),
+            );
+
+            if let Some(ok_msg) = &self.mods_status_ok {
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(ok_msg)
+                        .size(11.5)
+                        .color(egui::Color32::from_rgb(95, 220, 140)),
+                );
+            }
+            if let Some(err_msg) = &self.mods_status_err {
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(err_msg)
+                        .size(11.5)
+                        .color(egui::Color32::from_rgb(255, 130, 130)),
+                );
+            }
+
+            ui.add_space(6.0);
+            if self.installed_mods.is_empty() {
+                ui.label(
+                    egui::RichText::new(s.mods_empty_hint)
+                        .size(11.5)
+                        .color(egui::Color32::from_rgb(160, 175, 195)),
+                );
+            } else {
+                let snapshot = self.installed_mods.clone();
+                let mut need_refresh = false;
+                for m in &snapshot {
+                    ui.horizontal(|ui| {
+                        let mut enabled = m.enabled;
+                        if ui.checkbox(&mut enabled, "").changed() {
+                            match mods::toggle_mod_enabled(m, enabled) {
+                                Ok(_) => {
+                                    self.mods_status_err = None;
+                                    need_refresh = true;
+                                }
+                                Err(e) => {
+                                    self.mods_status_err = Some(e);
+                                }
+                            }
+                        }
+
+                        let name_col = if m.enabled {
+                            egui::Color32::WHITE
+                        } else {
+                            egui::Color32::from_rgb(130, 145, 165)
+                        };
+                        ui.label(egui::RichText::new(&m.display_name).strong().color(name_col));
+
+                        let badge = match (m.kind, m.via_vice_hook) {
+                            (ModKind::Dll, _) => "DLL",
+                            (ModKind::Asi, true) => "ASI • ViceHook",
+                            (ModKind::Asi, false) => "ASI",
+                        };
+                        ui.label(
+                            egui::RichText::new(format!("[{badge}]"))
+                                .size(10.5)
+                                .color(egui::Color32::from_rgb(95, 210, 240)),
+                        );
+
+                        if m.from_shared_larp_dir {
+                            ui.label(
+                                egui::RichText::new("(AppData\\larp\\mods)")
+                                    .size(10.5)
+                                    .color(egui::Color32::from_rgb(160, 175, 195)),
+                            );
+                        }
+
+                        let size_kb = (m.size_bytes as f64) / 1024.0;
+                        let size_txt = if size_kb >= 1024.0 {
+                            format!("{:.1} MB", size_kb / 1024.0)
+                        } else {
+                            format!("{:.0} KB", size_kb)
+                        };
+                        ui.label(
+                            egui::RichText::new(size_txt)
+                                .size(10.5)
+                                .color(egui::Color32::from_rgb(140, 155, 175)),
+                        );
+
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .small_button(
+                                    egui::RichText::new(s.mods_remove_btn)
+                                        .color(egui::Color32::from_rgb(255, 150, 150)),
+                                )
+                                .clicked()
+                            {
+                                match mods::delete_mod_file(m) {
+                                    Ok(()) => {
+                                        self.mods_status_ok = Some(format!(
+                                            "{} {}",
+                                            s.mods_removed_ok, m.display_name
+                                        ));
+                                        self.mods_status_err = None;
+                                        need_refresh = true;
+                                    }
+                                    Err(e) => {
+                                        self.mods_status_err = Some(e);
+                                    }
+                                }
+                            }
+                        });
+                    });
+                }
+                if need_refresh {
+                    self.refresh_mods();
+                }
+            }
+        });
+
+        ui.add_space(10.0);
+
+        // CARD B: Popular Community Mods (1-click GitHub installer)
+        card_frame().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(
+                egui::RichText::new(s.mods_catalog_section)
+                    .size(14.0)
+                    .strong()
+                    .color(egui::Color32::from_rgb(100, 215, 255)),
+            );
+            ui.add_space(3.0);
+            ui.label(
+                egui::RichText::new(s.mods_catalog_hint)
+                    .size(11.0)
+                    .color(egui::Color32::from_rgb(155, 170, 192)),
+            );
+            ui.add_space(8.0);
+
+            for def in CATALOG_MODS {
+                let installed_entry = self.catalog_manifest.installed.get(def.id).cloned();
+                let desc = match self.lang {
+                    Lang::En => def.desc_en,
+                    Lang::Pl => def.desc_pl,
+                    Lang::De => def.desc_de,
+                    Lang::Ru => def.desc_ru,
+                };
+
+                egui::Frame::NONE
+                    .fill(egui::Color32::from_rgb(19, 26, 39))
+                    .stroke(egui::Stroke::new(
+                        1.0_f32,
+                        egui::Color32::from_rgb(38, 52, 74),
+                    ))
+                    .corner_radius(egui::CornerRadius::same(6))
+                    .inner_margin(egui::Margin::symmetric(10, 7))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(def.name)
+                                            .size(13.0)
+                                            .strong()
+                                            .color(egui::Color32::WHITE),
+                                    );
+                                    if let Some(ent) = &installed_entry {
+                                        ui.label(
+                                            egui::RichText::new(format!(
+                                                "{} ({})",
+                                                s.mods_installed_badge, ent.version
+                                            ))
+                                            .size(11.0)
+                                            .strong()
+                                            .color(egui::Color32::from_rgb(90, 225, 150)),
+                                        );
+                                    }
+                                });
+                                ui.label(
+                                    egui::RichText::new(desc)
+                                        .size(11.2)
+                                        .color(egui::Color32::from_rgb(165, 180, 200)),
+                                );
+                            });
+
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui.small_button(s.github_btn).clicked() {
+                                        open_url(&format!("https://github.com/{}", def.repo));
+                                    }
+                                    if installed_entry.is_some() {
+                                        if ui
+                                            .add_enabled(
+                                                !catalog_busy,
+                                                egui::Button::new(
+                                                    egui::RichText::new(s.mods_remove_btn)
+                                                        .size(11.5)
+                                                        .color(egui::Color32::from_rgb(
+                                                            255, 155, 155,
+                                                        )),
+                                                ),
+                                            )
+                                            .clicked()
+                                        {
+                                            match mods::remove_catalog_mod(def.id, &mods_dir) {
+                                                Ok(()) => {
+                                                    self.mods_status_ok = Some(format!(
+                                                        "{} {}",
+                                                        s.mods_removed_ok, def.name
+                                                    ));
+                                                    self.mods_status_err = None;
+                                                    self.refresh_mods();
+                                                }
+                                                Err(e) => {
+                                                    self.mods_status_err = Some(e);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    let btn_lbl = if installed_entry.is_some() {
+                                        s.mods_reinstall_btn
+                                    } else {
+                                        s.mods_install_btn
+                                    };
+                                    let inst_btn = egui::Button::new(
+                                        egui::RichText::new(btn_lbl)
+                                            .size(11.5)
+                                            .strong()
+                                            .color(egui::Color32::WHITE),
+                                    )
+                                    .fill(egui::Color32::from_rgb(20, 128, 205));
+                                    if ui.add_enabled(!catalog_busy, inst_btn).clicked() {
+                                        self.start_catalog_install(*def);
+                                    }
+                                },
+                            );
+                        });
+
+                        match &self.catalog_busy {
+                            CatalogBusyState::Downloading {
+                                mod_id,
+                                downloaded_bytes,
+                                total_bytes,
+                            } if mod_id == def.id => {
+                                ui.add_space(4.0);
+                                let dl_mb = *downloaded_bytes as f64 / (1024.0 * 1024.0);
+                                let txt = if let Some(tot) = total_bytes {
+                                    let tot_mb = *tot as f64 / (1024.0 * 1024.0);
+                                    format!("{} ({dl_mb:.1} / {tot_mb:.1} MB)", s.mods_downloading)
+                                } else {
+                                    format!("{} ({dl_mb:.1} MB)", s.mods_downloading)
+                                };
+                                ui.horizontal(|ui| {
+                                    ui.spinner();
+                                    ui.label(
+                                        egui::RichText::new(txt)
+                                            .size(11.0)
+                                            .color(egui::Color32::from_rgb(110, 220, 255)),
+                                    );
+                                });
+                                if let Some(tot) = total_bytes {
+                                    if *tot > 0 {
+                                        let frac =
+                                            (*downloaded_bytes as f32 / *tot as f32).clamp(0.0, 1.0);
+                                        ui.add(
+                                            egui::ProgressBar::new(frac)
+                                                .desired_height(5.0)
+                                                .fill(egui::Color32::from_rgb(40, 195, 240)),
+                                        );
+                                    }
+                                }
+                            }
+                            CatalogBusyState::Extracting { mod_id } if mod_id == def.id => {
+                                ui.add_space(4.0);
+                                ui.horizontal(|ui| {
+                                    ui.spinner();
+                                    ui.label(
+                                        egui::RichText::new(s.mods_extracting)
+                                            .size(11.0)
+                                            .color(egui::Color32::from_rgb(110, 220, 255)),
+                                    );
+                                });
+                            }
+                            _ => {}
+                        }
+                    });
+                ui.add_space(5.0);
+            }
+        });
     }
 
     fn handle_save_import_dir(&mut self, src: &Path) {
@@ -671,6 +1128,7 @@ impl eframe::App for VodkaBattlemageApp {
         if self.update_rx.is_some()
             || self.install_rx.is_some()
             || self.self_update_rx.is_some()
+            || self.catalog_rx.is_some()
             || self.footer_notice.is_some()
         {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
@@ -732,6 +1190,57 @@ impl eframe::App for VodkaBattlemageApp {
                             }
                         }
                     });
+                });
+                ui.add_space(6.0);
+                let active_mods = self.active_mods_count();
+                let mods_tab_label = if active_mods > 0 {
+                    format!("{} ({active_mods})", s.tab_mods)
+                } else {
+                    s.tab_mods.to_string()
+                };
+                ui.horizontal(|ui| {
+                    let play_selected = self.active_tab == AppTab::Play;
+                    let play_btn = egui::Button::new(
+                        egui::RichText::new(s.tab_play)
+                            .size(13.0)
+                            .strong()
+                            .color(if play_selected {
+                                egui::Color32::WHITE
+                            } else {
+                                egui::Color32::from_rgb(165, 185, 205)
+                            }),
+                    )
+                    .fill(if play_selected {
+                        egui::Color32::from_rgb(20, 125, 205)
+                    } else {
+                        egui::Color32::from_rgb(24, 33, 49)
+                    })
+                    .corner_radius(egui::CornerRadius::same(6));
+                    if ui.add_sized([110.0, 26.0], play_btn).clicked() {
+                        self.active_tab = AppTab::Play;
+                    }
+
+                    let mods_selected = self.active_tab == AppTab::Mods;
+                    let mods_btn = egui::Button::new(
+                        egui::RichText::new(mods_tab_label)
+                            .size(13.0)
+                            .strong()
+                            .color(if mods_selected {
+                                egui::Color32::WHITE
+                            } else {
+                                egui::Color32::from_rgb(165, 185, 205)
+                            }),
+                    )
+                    .fill(if mods_selected {
+                        egui::Color32::from_rgb(20, 125, 205)
+                    } else {
+                        egui::Color32::from_rgb(24, 33, 49)
+                    })
+                    .corner_radius(egui::CornerRadius::same(6));
+                    if ui.add_sized([125.0, 26.0], mods_btn).clicked() {
+                        self.active_tab = AppTab::Mods;
+                        self.refresh_mods();
+                    }
                 });
             });
 
@@ -995,6 +1504,11 @@ impl eframe::App for VodkaBattlemageApp {
                                 }
                             });
                         ui.add_space(7.0);
+                    }
+
+                    if self.active_tab == AppTab::Mods {
+                        self.render_mods_tab(ui, s);
+                        return;
                     }
 
                     // CARD 1: Auto-detected hardware

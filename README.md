@@ -32,7 +32,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
 
 ## 🚀 Quick Start (3 Steps)
 
-1. **Download:** Grab **`VodkaBattlemage-Setup-v2.1.0.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Download:** Grab **`VodkaBattlemage-Setup-v2.2.0.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Install:** Run the installer (installs per-user into `%LOCALAPPDATA%\VodkaBattlemage`, no administrator rights required).
 3. **Play:**
    - Open **Vodka Battlemage** from your Desktop or Start Menu.
@@ -48,6 +48,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
   - Native Windows x64 application (no .NET, no WebView2, no Node.js required).
   - **4 UI languages (`EN | PL | DE | RU`)** — English default, instant switcher in the header.
   - **Zero background overhead:** automatically closes as soon as the game starts so 100% of GPU and VRAM goes to the game.
+  - **Built-in Mod Manager (`Mods` tab):** add `.dll`, `.asi`, or `.zip` mods in one click (smart ZIP extraction for `mods/`, ViceHook `.asi` plugins & flat archives), toggle individual mods ON/OFF without rebuilding shaders (`Cache: NONE`), remove mods cleanly, or 1-click install popular community mods directly from their official GitHub Releases (**ViceX**, **Kerosene**, **Modmee Character Editor**, **x3GPS**, **Achievements**, **Exit Game**, **PandaMart**).
   - **Built-in Save Game Import:** import a save folder or `.zip` archive in one click (automatically detects save structure and backs up existing saves to `saves.bak_<timestamp>` before importing), plus a quick **Open Saves Folder** button.
   - **Built-in Update Checker:** checks GitHub Releases on startup and displays a prominent **red update banner** at the top of the main screen whenever a new version is available.
   - **Automatic Hardware Detection & 16 GB RAM Anti-Swap Mode:** detects GPU model/VRAM via DXGI, CPU model/threads, and RAM. On **24–32+ GB RAM**, uses full stream budgets (`4600 MB` Arc B580 / `3800 MB` Arc B570). On **≤16 GB RAM PCs**, automatically enables **Anti-Swap Mode** (`2600 MB` / `2200 MB` stream budget, `LARP_KEEP_DRAWN_PIPELINES=0`, `128 MB` blob cap, 2 preload & DirectStorage workers, compact heaps, and tuned `settings.ini` defaults) to prevent 10 FPS Windows pagefile thrashing and excessive SSD writes — with zero shader cache invalidation (`Cache: NONE`).
