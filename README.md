@@ -32,7 +32,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
 
 ## 🚀 Quick Start (3 Steps)
 
-1. **Download:** Grab **`VodkaBattlemage-Setup-v2.0.1.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Download:** Grab **`VodkaBattlemage-Setup-v2.1.0.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Install:** Run the installer (installs per-user into `%LOCALAPPDATA%\VodkaBattlemage`, no administrator rights required).
 3. **Play:**
    - Open **Vodka Battlemage** from your Desktop or Start Menu.
@@ -50,7 +50,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
   - **Zero background overhead:** automatically closes as soon as the game starts so 100% of GPU and VRAM goes to the game.
   - **Built-in Save Game Import:** import a save folder or `.zip` archive in one click (automatically detects save structure and backs up existing saves to `saves.bak_<timestamp>` before importing), plus a quick **Open Saves Folder** button.
   - **Built-in Update Checker:** checks GitHub Releases on startup and displays a prominent **red update banner** at the top of the main screen whenever a new version is available.
-  - **Automatic Hardware Detection:** detects GPU model/VRAM via DXGI, CPU model/threads, and RAM, automatically configuring stream budget (`4600 MB` for Arc B580 12 GB, `3800 MB` for Arc B570 10 GB), upscaler, Frame Generation (`2x / 3x / 4x`), and worker threads.
+  - **Automatic Hardware Detection & 16 GB RAM Anti-Swap Mode:** detects GPU model/VRAM via DXGI, CPU model/threads, and RAM. On **24–32+ GB RAM**, uses full stream budgets (`4600 MB` Arc B580 / `3800 MB` Arc B570). On **≤16 GB RAM PCs**, automatically enables **Anti-Swap Mode** (`2600 MB` / `2200 MB` stream budget, `LARP_KEEP_DRAWN_PIPELINES=0`, `128 MB` blob cap, 2 preload & DirectStorage workers, compact heaps, and tuned `settings.ini` defaults) to prevent 10 FPS Windows pagefile thrashing and excessive SSD writes — with zero shader cache invalidation (`Cache: NONE`).
   - **Recommended Display Mode (`borderless`):** highlighted directly in the UI for smoothest Intel Arc XeSS Frame Generation pacing, lowest stutter, and instant Alt+Tab on Windows 11.
   - **3 one-click launch presets:**
     1. **Smooth 60+ · XeSS + FG (Recommended):** XeSS Balanced (`0.58`) + sharpening (`0.45`) + Intel XeSS Frame Generation (`2x / 3x / 4x`) + XeLL — maximum smoothness & sharp visuals.

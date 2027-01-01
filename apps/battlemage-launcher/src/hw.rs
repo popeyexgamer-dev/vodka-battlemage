@@ -69,7 +69,7 @@ impl HardwareInfo {
     }
 
     pub fn recommended_stream_budget_mb(&self) -> u32 {
-        match self.profile {
+        let gpu_budget = match self.profile {
             GpuProfile::IntelArcB580 => 4600,
             GpuProfile::IntelArcB570 => 3800,
             GpuProfile::IntelArcOther => {
@@ -90,6 +90,16 @@ impl HardwareInfo {
                     2800
                 }
             }
+        };
+
+        // Prevent Windows pagefile.sys swap thrashing (10 FPS slideshows + heavy SSD writes)
+        // on <=16 GB RAM PCs while leaving 24 GB / 32 GB+ systems completely untouched.
+        if self.has_low_ram() {
+            gpu_budget.min(2200)
+        } else if self.is_16gb_ram_mode() {
+            gpu_budget.min(2600)
+        } else {
+            gpu_budget
         }
     }
 
@@ -183,8 +193,25 @@ impl HardwareInfo {
         list
     }
 
+    /// True for systems with < 16 GB RAM (e.g. 8 GB / 12 GB).
     pub fn has_low_ram(&self) -> bool {
         self.ram_mb > 0 && self.ram_mb < 15_500
+    }
+
+    /// True for systems with <= 16 GB RAM (GlobalMemoryStatusEx reports 16 GB as ~15,800–16,384 MB).
+    /// Enables automatic Anti-Swap memory tuning; 24 GB / 32 GB+ PCs stay untouched.
+    pub fn is_16gb_ram_mode(&self) -> bool {
+        self.ram_mb > 0 && self.ram_mb <= 18_432
+    }
+
+    pub fn ram_tier_label(&self) -> &'static str {
+        if self.has_low_ram() {
+            "<16 GB (Auto Anti-Swap 2200 MB)"
+        } else if self.is_16gb_ram_mode() {
+            "16 GB (Auto Anti-Swap 2600 MB)"
+        } else {
+            "24+ GB (Full)"
+        }
     }
 
     pub fn has_disabled_rebar_on_intel(&self) -> bool {
@@ -426,5 +453,50 @@ mod tests {
         assert!(!is_old_intel_arc_driver("32.0.101.6559"));
         assert!(!is_old_intel_arc_driver("32.0.101.9261"));
         assert!(!is_old_intel_arc_driver("33.0.101.1000"));
+    }
+
+    fn make_hw(profile: GpuProfile, vram_mb: u64, ram_mb: u64) -> HardwareInfo {
+        HardwareInfo {
+            gpu_name: "Test GPU".to_string(),
+            vendor_id: 0x8086,
+            device_id: 0xe20b,
+            vram_mb,
+            driver_version: Some("32.0.101.9261".to_string()),
+            rebar_supported: Some(true),
+            profile,
+            cpu_name: "Test CPU".to_string(),
+            cpu_threads: 16,
+            ram_mb,
+            native_resolution: Some((1920, 1080)),
+        }
+    }
+
+    #[test]
+    fn ram_tier_auto_scales_stream_budget_and_preserves_24gb_plus() {
+        // 12 GB RAM -> low RAM + 16 GB anti-swap mode, capped at 2200 MB
+        let b580_12gb = make_hw(GpuProfile::IntelArcB580, 12_000, 12_100);
+        assert!(b580_12gb.has_low_ram());
+        assert!(b580_12gb.is_16gb_ram_mode());
+        assert_eq!(b580_12gb.recommended_stream_budget_mb(), 2200);
+
+        // 16 GB RAM (~16,128 MB or 16,384 MB reported by Windows) -> anti-swap mode, capped at 2600 MB
+        let b580_16gb = make_hw(GpuProfile::IntelArcB580, 12_000, 16_128);
+        assert!(!b580_16gb.has_low_ram());
+        assert!(b580_16gb.is_16gb_ram_mode());
+        assert_eq!(b580_16gb.recommended_stream_budget_mb(), 2600);
+
+        let b570_16gb = make_hw(GpuProfile::IntelArcB570, 10_000, 16_384);
+        assert!(b570_16gb.is_16gb_ram_mode());
+        assert_eq!(b570_16gb.recommended_stream_budget_mb(), 2600);
+
+        // 24 GB RAM (~24,490 MB) & 32 GB RAM -> full untouched budgets
+        let b580_24gb = make_hw(GpuProfile::IntelArcB580, 12_000, 24_490);
+        assert!(!b580_24gb.has_low_ram());
+        assert!(!b580_24gb.is_16gb_ram_mode());
+        assert_eq!(b580_24gb.recommended_stream_budget_mb(), 4600);
+
+        let b570_32gb = make_hw(GpuProfile::IntelArcB570, 10_000, 32_768);
+        assert!(!b570_32gb.is_16gb_ram_mode());
+        assert_eq!(b570_32gb.recommended_stream_budget_mb(), 3800);
     }
 }

@@ -423,9 +423,23 @@ impl VodkaBattlemageApp {
                 .env("LARP_MFG_UNLOCKER", "0");
         }
 
+        // Automatic <=16 GB RAM Anti-Swap protection (24 GB / 32 GB+ PCs stay 100% untouched).
+        // Every env var below is RUNTIME_ONLY in manifest.rs or uses the DARNER_* alias,
+        // guaranteeing ZERO shader cache / warm-manifest invalidation (Cache: NONE).
+        if self.hw.is_16gb_ram_mode() {
+            cmd.env("LARP_KEEP_DRAWN_PIPELINES", "0")
+                .env("LARP_KEEP_GRAPHICS_PIPELINES", "0")
+                .env("LARP_PIPELINE_BLOBS_MEMORY_MB", "128")
+                .env("LARP_PRELOAD_THREADS", "2")
+                .env("LARP_CARD_COMPACT", "1")
+                .env("LARP_GEOMETRY_CHUNK_MB", "2")
+                .env("DARNER_DSTORAGE_WORKERS", "2")
+                .env("DARNER_DSTORAGE_STAGING_MB", "16");
+        }
+
         // Seed a tuned Intel Arc settings.ini on fresh installs (never overwrites existing user settings)
         if self.hw.is_intel() {
-            seed_default_intel_settings_if_missing();
+            seed_default_intel_settings_if_missing(self.hw.is_16gb_ram_mode());
         }
 
         // Effective Frame Generation multiplier (3x/4x XeSS MFG available on Intel Arc)
@@ -1042,18 +1056,24 @@ impl eframe::App for VodkaBattlemageApp {
                                     egui::RichText::new(s.ram_label)
                                         .color(egui::Color32::from_rgb(160, 175, 195)),
                                 );
+                                let ram_text = if self.hw.is_16gb_ram_mode() {
+                                    format!(
+                                        "{:.1} GB  •  {} ({} MB)",
+                                        self.hw.ram_mb as f64 / 1024.0,
+                                        s.ram_auto_16gb_badge,
+                                        self.hw.recommended_stream_budget_mb()
+                                    )
+                                } else {
+                                    format!("{:.1} GB", self.hw.ram_mb as f64 / 1024.0)
+                                };
                                 let ram_col = if self.hw.has_low_ram() {
                                     egui::Color32::from_rgb(245, 195, 90)
+                                } else if self.hw.is_16gb_ram_mode() {
+                                    egui::Color32::from_rgb(90, 225, 200)
                                 } else {
                                     egui::Color32::from_rgb(220, 230, 240)
                                 };
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "{:.1} GB",
-                                        self.hw.ram_mb as f64 / 1024.0
-                                    ))
-                                    .color(ram_col),
-                                );
+                                ui.label(egui::RichText::new(ram_text).color(ram_col));
                                 ui.end_row();
 
                                 ui.label(
@@ -1084,6 +1104,25 @@ impl eframe::App for VodkaBattlemageApp {
                         }
                         if self.hw.has_low_ram() {
                             warnings.push(s.warn_low_ram);
+                        }
+                        if self.hw.is_16gb_ram_mode() {
+                            ui.add_space(6.0);
+                            egui::Frame::NONE
+                                .fill(egui::Color32::from_rgb(16, 48, 56))
+                                .stroke(egui::Stroke::new(
+                                    1.0_f32,
+                                    egui::Color32::from_rgb(45, 190, 195),
+                                ))
+                                .corner_radius(egui::CornerRadius::same(6))
+                                .inner_margin(egui::Margin::symmetric(8, 6))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.label(
+                                        egui::RichText::new(s.info_16gb_antiswap)
+                                            .size(11.5)
+                                            .color(egui::Color32::from_rgb(155, 240, 235)),
+                                    );
+                                });
                         }
                         if !warnings.is_empty() {
                             ui.add_space(6.0);
@@ -1347,7 +1386,9 @@ impl eframe::App for VodkaBattlemageApp {
                                 if ui.button(s.reset_gfx_btn).clicked() {
                                     self.gfx_reset_ok = None;
                                     self.gfx_reset_err = None;
-                                    match reset_recommended_intel_settings() {
+                                    match reset_recommended_intel_settings(
+                                        self.hw.is_16gb_ram_mode(),
+                                    ) {
                                         Ok(Some(bak)) => {
                                             self.gfx_reset_ok = Some(format!(
                                                 "{} {bak}",
@@ -1669,6 +1710,72 @@ water_reflection_res_y = 512
 vrs_enabled = default
 ";
 
+const RECOMMENDED_INTEL_SETTINGS_16GB_INI: &str = "\
+[picture]
+display_mode = borderless
+frame_rate = 60
+upscaler = xess
+upscaler_mode = balanced
+upscaler_sharpening = 0.45
+ray_reconstruction = off
+frame_generation = 2x
+frame_generator = xess
+reflex = off
+texture_detail = 2 levels down
+first_person = off
+motion_blur = off
+neural_rendering = off
+
+[untested]
+directional_shadow_quality = low
+global_illumination_quality = medium
+lighting_quality = medium
+local_shadow_quality = low
+particle_quality = low
+reflection_quality = medium
+subsurface_scatter_quality = low
+tessellation = low
+texture_quality = medium
+volumetrics_quality = low
+async_compute_enabled = on
+alpha_transmission = low
+bvh_quality = low
+decal_quality = medium
+decoration_texture_shift = 1
+deepsurface_quality = low
+fur_display_quality = low
+hair_gpu_memory_budget = low
+hair_simulation_quality = low
+small_cull_threshold = 2
+texture_streaming_quality = medium
+pom_quality = low
+rt_directional_shadows = low
+rt_local_shadows = low
+rt_lod_light_shadows = off
+rt_dynamic_shadows = off
+shadow_alpha_shadow_quality = low
+shadow_grass_shadows = low
+shadow_long_shadows = off
+shadow_particle_shadows = off
+ssro_sample_count = 1
+tree_quality = low
+imposter_quality = low
+vehicle_texture_limit = medium
+vehicle_hd_count = 1
+volumetrics_lighting_quality = low
+water_reflection_res_x = 512
+water_reflection_res_y = 256
+vrs_enabled = default
+";
+
+fn recommended_intel_settings_ini(low_ram_mode: bool) -> &'static str {
+    if low_ram_mode {
+        RECOMMENDED_INTEL_SETTINGS_16GB_INI
+    } else {
+        RECOMMENDED_INTEL_SETTINGS_INI
+    }
+}
+
 fn title_data_dir() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA")
         .map(|local| PathBuf::from(local).join("larp").join("data").join("7952987A"))
@@ -1677,7 +1784,7 @@ fn title_data_dir() -> Option<PathBuf> {
 /// Seeds a tuned Intel Arc B580 / B570 `settings.ini` on fresh installations
 /// so first-time users get smooth performance and clean water/glass reflections
 /// out of the box. Never overwrites an existing user `settings.ini`.
-fn seed_default_intel_settings_if_missing() {
+fn seed_default_intel_settings_if_missing(low_ram_mode: bool) {
     let Some(dir) = title_data_dir() else {
         return;
     };
@@ -1686,12 +1793,12 @@ fn seed_default_intel_settings_if_missing() {
         return;
     }
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(path, RECOMMENDED_INTEL_SETTINGS_INI);
+    let _ = std::fs::write(path, recommended_intel_settings_ini(low_ram_mode));
 }
 
 /// Restores the verified stable Intel Arc `settings.ini`, automatically backing
 /// up any existing file to `settings.ini.bak_<unix_ts>` first.
-fn reset_recommended_intel_settings() -> Result<Option<String>, String> {
+fn reset_recommended_intel_settings(low_ram_mode: bool) -> Result<Option<String>, String> {
     let dir = title_data_dir().ok_or_else(|| "LOCALAPPDATA is not set".to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join("settings.ini");
@@ -1705,7 +1812,8 @@ fn reset_recommended_intel_settings() -> Result<Option<String>, String> {
         std::fs::copy(&path, dir.join(&name)).map_err(|e| e.to_string())?;
         backup_name = Some(name);
     }
-    std::fs::write(&path, RECOMMENDED_INTEL_SETTINGS_INI).map_err(|e| e.to_string())?;
+    std::fs::write(&path, recommended_intel_settings_ini(low_ram_mode))
+        .map_err(|e| e.to_string())?;
     Ok(backup_name)
 }
 
@@ -1783,7 +1891,7 @@ impl VodkaBattlemageApp {
             - **GPU Driver:** `{driver}` | **Resizable BAR:** `{rebar}`\n\
             - **Profile:** `{:?}` (Stream budget: {} MB, Upscaler: `{}`, FG: `{}` `{fg_mult}`)\n\
             - **CPU:** {} ({} threads)\n\
-            - **RAM:** {:.1} GB | **Native Monitor:** `{native_res}`\n\
+            - **RAM:** {:.1} GB (`{}`) | **Native Monitor:** `{native_res}`\n\
             - **Preset:** `{:?}` | **Resolution:** `{}` | **Display:** `{}`\n\
             - **Runtimes:** {runtimes}\n",
             self.hw.gpu_name,
@@ -1797,6 +1905,7 @@ impl VodkaBattlemageApp {
             self.hw.cpu_name,
             self.hw.cpu_threads,
             self.hw.ram_mb as f64 / 1024.0,
+            self.hw.ram_tier_label(),
             self.cfg.mode,
             self.cfg.resolution,
             self.cfg.display_mode,
@@ -1927,7 +2036,7 @@ impl VodkaBattlemageApp {
             - **GPU:** {} ({:.1} GB VRAM)\n\
             - **Driver:** `{driver}` | **ReBAR:** `{rebar}`\n\
             - **CPU:** {} ({} threads)\n\
-            - **RAM:** {:.1} GB\n\
+            - **RAM:** {:.1} GB (`{}`)\n\
             - **Preset:** `{:?}` | **Resolution:** `{}` | **Display:** `{}` | **FG:** `{fg_mult}`\n\n\
             ### Performance & Stability (please fill in)\n\
             - **Average Native FPS:** \n\
@@ -1938,6 +2047,7 @@ impl VodkaBattlemageApp {
             self.hw.cpu_name,
             self.hw.cpu_threads,
             self.hw.ram_mb as f64 / 1024.0,
+            self.hw.ram_tier_label(),
             self.cfg.mode,
             self.cfg.resolution,
             self.cfg.display_mode,

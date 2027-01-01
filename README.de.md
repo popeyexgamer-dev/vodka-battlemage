@@ -32,7 +32,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
 
 ## 🚀 Schnellstart (3 Schritte)
 
-1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.0.1.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
+1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.1.0.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
 2. **Installieren:** Starte den Installer (installiert benutzerbezogen in `%LOCALAPPDATA%\VodkaBattlemage`, keine Administratorrechte nötig).
 3. **Spielen:**
    - Öffne **Vodka Battlemage** über den Desktop oder das Startmenü.
@@ -50,7 +50,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
   - **Kein Hintergrund-Overhead:** schließt sich automatisch beim Spielstart, sodass 100 % von GPU und VRAM dem Spiel zur Verfügung stehen.
   - **Integrierter Spielstand-Import:** importiere einen Spielstand-Ordner oder ein `.zip`-Archiv mit einem Klick (automatische Strukturerkennung + automatisches Backup vorhandener Spielstände in `saves.bak_<Zeitstempel>`), plus direkter Button **Speicherordner öffnen**.
   - **Integrierte Update-Prüfung:** prüft beim Start GitHub Releases und zeigt oben im Hauptfenster ein auffälliges **rotes Update-Banner**, sobald eine neue Version verfügbar ist.
-  - **Automatische Hardware-Erkennung:** erkennt GPU/VRAM über DXGI, CPU und RAM und konfiguriert automatisch Stream-Budget (`4600 MB` für Arc B580 12 GB, `3800 MB` für Arc B570 10 GB), Upscaler, Frame Generation (`2x / 3x / 4x`) und Worker-Threads.
+  - **Automatische Hardware-Erkennung & 16-GB-RAM-Anti-Swap-Modus:** erkennt GPU/VRAM über DXGI, CPU und RAM. Bei **24–32+ GB RAM** bleibt das volle Stream-Budget (`4600 MB` Arc B580 / `3800 MB` Arc B570) aktiv. Bei **≤16 GB RAM** aktiviert der Launcher automatisch den **Anti-Swap-Modus** (`2600 MB` / `2200 MB` Budget, `LARP_KEEP_DRAWN_PIPELINES=0`, `128 MB` Blob-Limit, 2 Preload-/DirectStorage-Worker, kompakte Heaps & angepasste `settings.ini`), um 10-FPS-Auslagerung und SSD-Verschleiß ohne Shader-Neuaufbau (`Cache: NONE`) zu verhindern.
   - **Empfohlener Anzeigemodus (`borderless`):** direkt im Launcher grün hervorgehoben für gleichmäßigstes Intel Arc XeSS FG Frame-Pacing, weniger Ruckler und sofortiges Alt+Tab unter Windows 11.
   - **3 vorkonfigurierte Startprofile (1 Klick):**
     1. **Flüssig 60+ · XeSS + FG (Empfohlen):** XeSS Balanced (`0.58`) + Schärfung (`0.45`) + Intel XeSS Frame Generation (`2x / 3x / 4x`) + XeLL.
