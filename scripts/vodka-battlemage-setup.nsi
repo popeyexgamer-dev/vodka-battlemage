@@ -6,7 +6,7 @@ Unicode True
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.0.0"
+  !define VERSION "2.0.1"
 !endif
 !ifndef PAYLOAD
   !error "PAYLOAD must be defined (/DPAYLOAD=path)"

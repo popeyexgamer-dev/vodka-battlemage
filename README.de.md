@@ -32,7 +32,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
 
 ## 🚀 Schnellstart (3 Schritte)
 
-1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.0.0.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
+1. **Herunterladen:** Lade **`VodkaBattlemage-Setup-v2.0.1.exe`** (und `SHA256SUMS.txt`) aus dem [**Aktuellen Release (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest) herunter.
 2. **Installieren:** Starte den Installer (installiert benutzerbezogen in `%LOCALAPPDATA%\VodkaBattlemage`, keine Administratorrechte nötig).
 3. **Spielen:**
    - Öffne **Vodka Battlemage** über den Desktop oder das Startmenü.
@@ -67,7 +67,7 @@ Details siehe [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) und [THIRD_PART
 Engine v2.0 kombiniert die Xe2-Optimierungen von **`battlemage-unified v0.8.0`** mit eigenen Vodka-Battlemage-Standardwerten für Arc B580 / B570:
 
 - **Standard-Dispatch-Overlap (`LARP_DISPATCH_OVERLAP=skinning`):** standardmäßig aktiv auf Intel Battlemage (in Stock `v0.8.0` aus) für überlappende Skinning-Dispatches auf Treiber `32.0.101.9261+`.
-- **Erhöhtes In-Flight-Host-Listen-Limit (`LARP_ARC_LISTS_AHEAD=1024`):** erhöht von `640` auf `1024` auf 10–12 GB Arc-Karten.
+- **Sicheres In-Flight-Listen-Limit (`LARP_ARC_LISTS_AHEAD=640`) & Story-sicheres Intro-Skip (`LARP_SKIP_INTRO=1`):** verhindert `0x887A0006`-Resets auf Intel Arc und lässt Story-/Konsolen-Videos (z. B. *Feng Shui / Tenebrae Lux*) intakt.
 - **Mesh Run & Rest Pipeline (`LARP_MESH_REST=Sig`, `LARP_MESH_RUN=1`):** vermeidet `DXGI_ERROR_DEVICE_REMOVED`-Abstürze bei minimalem Draw-Overhead.
 - **Intel Xe2 DXIL Shader-Optimizer & `shader-replace\intel\`:** `Wave16`, `Native F16`, `RawLoadFuse`, `BoundedBias`, `CopyEngine=early` sowie Intel-spezifische Wasser-/Reflexions-Shader.
 - **Native Unterstützung für Intel XeSS 3.0.2 + XeSS Frame Generation (`2x / 3x / 4x`) + XeLL.**

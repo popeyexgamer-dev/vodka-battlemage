@@ -32,7 +32,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
 
 ## 🚀 Quick Start (3 Steps)
 
-1. **Download:** Grab **`VodkaBattlemage-Setup-v2.0.0.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Download:** Grab **`VodkaBattlemage-Setup-v2.0.1.exe`** (and `SHA256SUMS.txt`) from the [**Latest Release**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Install:** Run the installer (installs per-user into `%LOCALAPPDATA%\VodkaBattlemage`, no administrator rights required).
 3. **Play:**
    - Open **Vodka Battlemage** from your Desktop or Start Menu.
@@ -67,7 +67,7 @@ See [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE), and [THIRD_PARTY_LICENSE
 Engine v2.0 combines the full Xe2 Battlemage optimizer foundation from **`battlemage-unified v0.8.0`** with Vodka Battlemage's own Intel Arc B580 / B570 defaults:
 
 - **Default Compute Dispatch Overlap (`LARP_DISPATCH_OVERLAP=skinning`):** enabled by default on Intel Battlemage (off in stock `v0.8.0`), overlapping 2,000–3,700 per-frame skinning dispatches on Intel drivers `32.0.101.9261+`.
-- **Raised In-Flight Host Lists Cap (`LARP_ARC_LISTS_AHEAD=1024`):** raised from `640` to `1024` on 10–12 GB Intel Arc cards to prevent CPU-side queue stalls.
+- **Safe In-Flight Host Lists Cap (`LARP_ARC_LISTS_AHEAD=640`) & Story-Safe Intro Skip (`LARP_SKIP_INTRO=1`):** prevents Intel Arc `0x887A0006` queue resets and keeps in-game Bink movies/console minigames (such as *Feng Shui / Tenebrae Lux*) intact.
 - **Mesh Run & Rest Pipeline (`LARP_MESH_REST=Sig`, `LARP_MESH_RUN=1`):** keeps consecutive mesh draws bound without breaking graphics root signatures, eliminating `DXGI_ERROR_DEVICE_REMOVED` page faults while cutting draw overhead.
 - **Intel Xe2 DXIL Shader Compiler Suite & `shader-replace\intel\`:** `Wave16`, `Native F16`, `RawLoadFuse`, `BoundedBias`, `CopyEngine=early`, and Intel-specific compute replacements for clean water, glass, and reflections.
 - **Native Intel XeSS 3.0.2 + XeSS Frame Generation (`2x / 3x / 4x`) + XeLL support.**

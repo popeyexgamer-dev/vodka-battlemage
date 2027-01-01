@@ -389,7 +389,8 @@ impl VodkaBattlemageApp {
             .env("LARP_UPSCALER", upscaler)
             .env("LARP_WATER_TAPS", "1")
             .env("LARP_SESSION_WATCH", "0")
-            .env("LARP_SKIP_BINK", "1")
+            .env("LARP_SKIP_BINK", "0")
+            .env("LARP_SKIP_INTRO", "1")
             .env("LARP_LAZY_PIPELINES", "0")
             .env("LARP_PERF_OVERLAY", "normal")
             .env("LARP_IN_WORLD_PIPELINE_WORKERS", &workers);
@@ -410,13 +411,13 @@ impl VodkaBattlemageApp {
             _ => {}
         }
 
-        // Vodka Battlemage v2.0 Intel Arc Xe2 Battlemage (B580 / B570) tuned defaults:
+        // Vodka Battlemage v2.0.1 Intel Arc Xe2 Battlemage (B580 / B570) tuned defaults:
         // - LARP_DISPATCH_OVERLAP=skinning overlaps phase-58 compute dispatches on driver 9261+
-        // - LARP_ARC_LISTS_AHEAD=1024 keeps GPU queue saturated without CPU stalls
+        // - LARP_ARC_LISTS_AHEAD=640 keeps GPU queue saturated without 0x887A0006 resets
         // - LARP_FG_BACKEND=default + LARP_MFG_UNLOCKER=0 prevent stale Streamline overrides
         if self.hw.is_intel() {
             cmd.env("LARP_D3D12_DRED", "")
-                .env("LARP_ARC_LISTS_AHEAD", "1024")
+                .env("LARP_ARC_LISTS_AHEAD", "640")
                 .env("LARP_DISPATCH_OVERLAP", "skinning")
                 .env("LARP_FG_BACKEND", "default")
                 .env("LARP_MFG_UNLOCKER", "0");

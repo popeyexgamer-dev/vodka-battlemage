@@ -32,7 +32,7 @@ Szczegóły: [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) oraz [THIRD_PART
 
 ## 🚀 Szybki start (3 kroki)
 
-1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v2.0.0.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v2.0.1.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Zainstaluj:** Uruchom instalator (instaluje się w katalogu użytkownika `%LOCALAPPDATA%\VodkaBattlemage`, bez uprawnień administratora).
 3. **Graj:**
    - Uruchom **Vodka Battlemage** z Pulpitu lub Menu Start.
@@ -67,7 +67,7 @@ Szczegóły: [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) oraz [THIRD_PART
 Silnik v2.0 łączy pełny zestaw optymalizacji Xe2 z **`battlemage-unified v0.8.0`** z autorskimi ustawieniami Vodka Battlemage pod Intel Arc B580 / B570:
 
 - **Domyślne nakładanie dispatchy compute (`LARP_DISPATCH_OVERLAP=skinning`):** aktywne domyślnie na Battlemage (wyłączone w stockowym `v0.8.0`), nakłada 2000–3700 dispatchy skinningu na klatkę na sterownikach Intel `32.0.101.9261+`.
-- **Podniesiony limit list w locie (`LARP_ARC_LISTS_AHEAD=1024`):** zwiększony z `640` do `1024` na kartach Intel Arc 10–12 GB, eliminując przestoje kolejki po stronie CPU.
+- **Bezpieczny limit list w locie (`LARP_ARC_LISTS_AHEAD=640`) i bezpieczne pomijanie intra (`LARP_SKIP_INTRO=1`):** zapobiega resetom kolejki `0x887A0006` na Intel Arc i nie ucina filmików w trakcie misji fabularnych ani konsoli w grze (*Feng Shui / Tenebrae Lux*).
 - **Mesh Run & Rest Pipeline (`LARP_MESH_REST=Sig`, `LARP_MESH_RUN=1`):** utrzymuje kolejne rysowania mesh bez zrywania root signature, eliminując błędy `DXGI_ERROR_DEVICE_REMOVED` przy znacznie mniejszym narzucie CPU.
 - **Kompilator DXIL Xe2 + `shader-replace\intel\`:** `Wave16`, `Native F16`, `RawLoadFuse`, `BoundedBias`, `CopyEngine=early` oraz dedykowane shadery Intela dla czystej wody, szyb i odbić.
 - **Natywne wsparcie Intel XeSS 3.0.2 + XeSS Frame Generation (`2x / 3x / 4x`) + XeLL.**

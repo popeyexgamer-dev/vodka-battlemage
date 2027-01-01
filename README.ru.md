@@ -32,7 +32,7 @@
 
 ## 🚀 Быстрый старт (3 шага)
 
-1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v2.0.0.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Скачайте:** Загрузите **`VodkaBattlemage-Setup-v2.0.1.exe`** (и `SHA256SUMS.txt`) со страницы [**Последнего релиза (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Установите:** Запустите установщик (устанавливается в папку пользователя `%LOCALAPPDATA%\VodkaBattlemage`, права администратора не требуются).
 3. **Играйте:**
    - Откройте **Vodka Battlemage** с Рабочего стола или из меню «Пуск».
@@ -67,7 +67,7 @@
 Движок v2.0 объединяет оптимизации Xe2 из **`battlemage-unified v0.8.0`** с собственными настройками Vodka Battlemage под Arc B580 / B570:
 
 - **Перекрытие compute-диспатчей по умолчанию (`LARP_DISPATCH_OVERLAP=skinning`):** включено по умолчанию на Battlemage (выключено в стоке `v0.8.0`) для драйвера Intel `32.0.101.9261+`.
-- **Увеличенный лимит списков команд (`LARP_ARC_LISTS_AHEAD=1024`):** поднят с `640` до `1024` на картах Intel Arc 10–12 ГБ.
+- **Безопасный лимит списков команд (`LARP_ARC_LISTS_AHEAD=640`) и безопасный пропуск интро (`LARP_SKIP_INTRO=1`):** предотвращает сбросы `0x887A0006` на Intel Arc и не ломает внутриигровые видео и мини-игры (*Feng Shui / Tenebrae Lux*).
 - **Mesh Run & Rest Pipeline (`LARP_MESH_REST=Sig`, `LARP_MESH_RUN=1`):** устраняет вылеты `DXGI_ERROR_DEVICE_REMOVED` при минимальной нагрузке на CPU.
 - **Оптимизатор DXIL Xe2 + `shader-replace\intel\`:** `Wave16`, `Native F16`, `RawLoadFuse`, `BoundedBias`, `CopyEngine=early` и специализированные шейдеры Intel для чистой воды и отражений.
 - **Нативная поддержка Intel XeSS 3.0.2 + XeSS Frame Generation (`2x / 3x / 4x`) + XeLL.**
