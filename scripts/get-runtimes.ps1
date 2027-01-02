@@ -189,11 +189,24 @@ function Save-UpstreamFile {
     param([string]$Uri, [string]$Path)
 
     if ($curl) {
-        & $curl.Source --location --fail --silent --show-error --retry 2 --proto '=https' --proto-redir '=https' --output $Path $Uri
-        if ($LASTEXITCODE -ne 0) { throw "Download failed for '$Uri' (curl exit $LASTEXITCODE)." }
-    } else {
-        Invoke-WebRequest -Uri $Uri -OutFile $Path -UseBasicParsing
+        # --ssl-revoke-best-effort prevents Windows Schannel CRYPT_E_REVOCATION_OFFLINE (0x80092013)
+        # behind VPNs, AdGuard/Pi-hole, firewalls, or antivirus HTTPS scanners.
+        # Every downloaded file is still strictly verified by SHA-256 and Authenticode signature.
+        $prevPref = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $curl.Source --location --fail --silent --show-error --retry 2 --ssl-revoke-best-effort --proto '=https' --proto-redir '=https' --output $Path $Uri
+            $curlExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevPref
+        }
+        if ($curlExit -eq 0 -and (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            return
+        }
+        Write-Host "curl failed (exit $curlExit), retrying with PowerShell HTTPS client..."
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
     }
+    Invoke-WebRequest -Uri $Uri -OutFile $Path -UseBasicParsing
 }
 
 # Adapted from NotAkshaltz's #1439 for #1434. Native -File passes comma lists
