@@ -129,6 +129,14 @@ pub struct Strings {
     pub mods_extracting: &'static str,
     pub mods_catalog_ok: &'static str,
     pub mods_close_game_hint: &'static str,
+    pub support_btn: &'static str,
+    pub support_title: &'static str,
+    pub support_subtitle: &'static str,
+    pub support_methods: &'static str,
+    pub support_open_btn: &'static str,
+    pub support_copy_btn: &'static str,
+    pub support_copied: &'static str,
+    pub support_disclaimer: &'static str,
 }
 
 pub fn strings(lang: Lang) -> &'static Strings {
@@ -258,6 +266,14 @@ Not affiliated with, endorsed by, or associated with Rockstar Games, Take-Two In
     mods_extracting: "Extracting...",
     mods_catalog_ok: "Installed:",
     mods_close_game_hint: "Tip: Close the game before toggling or removing mods. Changes take effect on next launch (zero shader cache rebuild).",
+    support_btn: "♥ Support",
+    support_title: "Support Vodka Battlemage",
+    support_subtitle: "Enjoying smoother gameplay on Intel Arc? You can optionally support ongoing open-source development:",
+    support_methods: "Paysafecard • Card • BLIK (via Tipply)",
+    support_open_btn: "Open Tipply (tipply.pl/@Papajgejmer)",
+    support_copy_btn: "Copy Link",
+    support_copied: "Support link copied to clipboard!",
+    support_disclaimer: "100% voluntary donation for open-source launcher development (GPL-3.0). All features are and will always remain completely free.",
 };
 
 static PL: Strings = Strings {
@@ -378,6 +394,14 @@ Projekt nie jest powiązany, wspierany ani zatwierdzony przez Rockstar Games, Ta
     mods_extracting: "Wypakowywanie...",
     mods_catalog_ok: "Zainstalowano:",
     mods_close_game_hint: "Wskazówka: Zamknij grę przed włączaniem/usuwaniem modów. Zmiany działają od kolejnego uruchomienia (bez przebudowy shaderów).",
+    support_btn: "♥ Wesprzyj",
+    support_title: "Wesprzyj rozwój Vodka Battlemage",
+    support_subtitle: "Podoba Ci się płynniejsza gra na Intel Arc? Możesz dobrowolnie wesprzeć dalszy rozwój projektu open-source:",
+    support_methods: "Paysafecard • Karta • BLIK (przez Tipply)",
+    support_open_btn: "Otwórz Tipply (tipply.pl/@Papajgejmer)",
+    support_copy_btn: "Kopiuj link",
+    support_copied: "Skopiowano link wsparcia do schowka!",
+    support_disclaimer: "W 100% dobrowolne wsparcie rozwoju darmowego projektu open-source (GPL-3.0). Wszystkie funkcje są i na zawsze pozostaną darmowe.",
 };
 
 static DE: Strings = Strings {
@@ -498,6 +522,14 @@ Nicht verbunden mit oder unterstützt von Rockstar Games, Take-Two Interactive, 
     mods_extracting: "Wird entpackt...",
     mods_catalog_ok: "Installiert:",
     mods_close_game_hint: "Hinweis: Schließe das Spiel vor dem Umschalten/Entfernen von Mods. Änderungen gelten ab dem nächsten Start (kein Shader-Neuaufbau).",
+    support_btn: "♥ Unterstützen",
+    support_title: "Vodka Battlemage unterstützen",
+    support_subtitle: "Gefällt dir die flüssigere Leistung auf Intel Arc? Du kannst die kostenlose Open-Source-Entwicklung freiwillig unterstützen:",
+    support_methods: "Paysafecard • Karte • BLIK (über Tipply)",
+    support_open_btn: "Tipply öffnen (tipply.pl/@Papajgejmer)",
+    support_copy_btn: "Link kopieren",
+    support_copied: "Support-Link in die Zwischenablage kopiert!",
+    support_disclaimer: "100 % freiwillige Spende für die Open-Source-Entwicklung (GPL-3.0). Alle Funktionen bleiben dauerhaft kostenlos.",
 };
 
 static RU: Strings = Strings {
@@ -618,4 +650,12 @@ static RU: Strings = Strings {
     mods_extracting: "Распаковка...",
     mods_catalog_ok: "Установлено:",
     mods_close_game_hint: "Совет: Закройте игру перед включением/удалением модов. Изменения вступят в силу при следующем запуске (без пересборки шейдеров).",
+    support_btn: "♥ Поддержать",
+    support_title: "Поддержать Vodka Battlemage",
+    support_subtitle: "Нравится плавная работа на Intel Arc? Вы можете добровольно поддержать дальнейшую разработку проекта:",
+    support_methods: "Paysafecard • Карта • BLIK (через Tipply)",
+    support_open_btn: "Открыть Tipply (tipply.pl/@Papajgejmer)",
+    support_copy_btn: "Копировать ссылку",
+    support_copied: "Ссылка поддержки скопирована в буфер!",
+    support_disclaimer: "100% добровольное пожертвование на развитие бесплатного open-source лаунчера (GPL-3.0). Все функции всегда будут бесплатными.",
 };

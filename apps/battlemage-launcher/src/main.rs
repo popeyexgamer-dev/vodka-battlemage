@@ -20,6 +20,8 @@ use std::sync::mpsc::{self, Receiver};
 use updater::{APP_VERSION, RELEASES_PAGE_URL, SelfUpdateMsg, UpdateState};
 
 const ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
+const SUPPORT_QR_PNG: &[u8] = include_bytes!("../assets/support_qr.png");
+const SUPPORT_URL: &str = "https://tipply.pl/@Papajgejmer";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,7 +122,9 @@ struct VodkaBattlemageApp {
     gfx_reset_err: Option<String>,
     footer_notice: Option<(String, std::time::Instant, bool)>,
     show_licenses: bool,
+    show_support: bool,
     logo_tex: Option<egui::TextureHandle>,
+    support_qr_tex: Option<egui::TextureHandle>,
     simulate_update: bool,
 }
 
@@ -145,6 +149,7 @@ impl VodkaBattlemageApp {
             .unwrap_or(Lang::En);
 
         let logo_tex = load_logo_texture(&cc.egui_ctx);
+        let support_qr_tex = load_png_texture(&cc.egui_ctx, "vb_support_qr", SUPPORT_QR_PNG);
         let installed_mods = mods::scan_installed_mods(&exe_dir);
         let catalog_manifest = mods::load_catalog_manifest(&mods::primary_mods_dir(&exe_dir));
 
@@ -175,7 +180,9 @@ impl VodkaBattlemageApp {
             gfx_reset_err: None,
             footer_notice: None,
             show_licenses: false,
+            show_support: false,
             logo_tex,
+            support_qr_tex,
             simulate_update,
         };
         app.start_update_check();
@@ -1305,6 +1312,15 @@ impl eframe::App for VodkaBattlemageApp {
                             if ui.small_button(s.licenses_btn).clicked() {
                                 self.show_licenses = true;
                             }
+                            if ui
+                                .small_button(
+                                    egui::RichText::new(s.support_btn)
+                                        .color(egui::Color32::from_rgb(255, 130, 165)),
+                                )
+                                .clicked()
+                            {
+                                self.show_support = true;
+                            }
                             if ui.small_button(s.github_btn).clicked() {
                                 open_url(&format!("https://github.com/{}", updater::GITHUB_REPO));
                             }
@@ -2091,6 +2107,81 @@ impl eframe::App for VodkaBattlemageApp {
                 });
             self.show_licenses = self.show_licenses && open;
         }
+
+        // Optional voluntary Support modal (Tipply QR + Paysafecard/Card/BLIK)
+        if self.show_support {
+            let mut open = self.show_support;
+            egui::Window::new(s.support_title)
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .fixed_size(egui::vec2(420.0, 445.0))
+                .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+                .show(ctx, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.label(
+                            egui::RichText::new(s.support_subtitle)
+                                .size(12.0)
+                                .color(egui::Color32::from_rgb(205, 220, 238)),
+                        );
+                        ui.add_space(10.0);
+
+                        if let Some(qr) = &self.support_qr_tex {
+                            egui::Frame::NONE
+                                .fill(egui::Color32::WHITE)
+                                .corner_radius(egui::CornerRadius::same(10))
+                                .inner_margin(egui::Margin::same(6))
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::Image::new(qr)
+                                            .fit_to_exact_size(egui::vec2(204.0, 204.0)),
+                                    );
+                                });
+                        }
+
+                        ui.add_space(8.0);
+                        ui.label(
+                            egui::RichText::new(s.support_methods)
+                                .size(12.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(95, 225, 155)),
+                        );
+                        ui.add_space(10.0);
+
+                        let open_btn = egui::Button::new(
+                            egui::RichText::new(s.support_open_btn)
+                                .size(13.0)
+                                .strong()
+                                .color(egui::Color32::WHITE),
+                        )
+                        .fill(egui::Color32::from_rgb(18, 135, 225))
+                        .corner_radius(egui::CornerRadius::same(6));
+                        if ui.add_sized([340.0, 34.0], open_btn).clicked() {
+                            open_url(SUPPORT_URL);
+                        }
+
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            ui.add_space(95.0);
+                            if ui.button(s.support_copy_btn).clicked() {
+                                ctx.copy_text(SUPPORT_URL.to_string());
+                                self.set_footer_notice(s.support_copied.to_string(), false);
+                            }
+                            if ui.button(s.close_btn).clicked() {
+                                self.show_support = false;
+                            }
+                        });
+
+                        ui.add_space(10.0);
+                        ui.label(
+                            egui::RichText::new(s.support_disclaimer)
+                                .size(10.5)
+                                .color(egui::Color32::from_rgb(145, 162, 185)),
+                        );
+                    });
+                });
+            self.show_support = self.show_support && open;
+        }
     }
 }
 
@@ -2125,10 +2216,18 @@ fn configure_theme(ctx: &egui::Context) {
 }
 
 fn load_logo_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let img = image::load_from_memory(ICON_PNG).ok()?.into_rgba8();
+    load_png_texture(ctx, "vb_logo", ICON_PNG)
+}
+
+fn load_png_texture(
+    ctx: &egui::Context,
+    name: &str,
+    bytes: &[u8],
+) -> Option<egui::TextureHandle> {
+    let img = image::load_from_memory(bytes).ok()?.into_rgba8();
     let size = [img.width() as usize, img.height() as usize];
     let color = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
-    Some(ctx.load_texture("vb_logo", color, egui::TextureOptions::LINEAR))
+    Some(ctx.load_texture(name, color, egui::TextureOptions::LINEAR))
 }
 
 fn load_window_icon() -> Option<egui::IconData> {

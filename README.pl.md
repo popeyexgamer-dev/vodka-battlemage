@@ -14,6 +14,7 @@
 [![Licencja: GPL v3](https://img.shields.io/badge/Licencja-GPLv3-blue.svg)](LICENSE)
 [![Platforma: Windows x64](https://img.shields.io/badge/Platforma-Windows%2010%2F11%20x64-0078D6.svg)](#wymagania)
 [![Docelowe GPU: Intel Arc B580 / B570](https://img.shields.io/badge/GPU-Intel%20Arc%20B580%20%2F%20B570-00C7FD.svg)](#optymalizacje-dla-intel-arc-battlemage)
+[![Wesprzyj projekt](https://img.shields.io/badge/Wesprzyj-Tipply%20(Paysafecard%20%2F%20Karta%20%2F%20BLIK)-ff69b4.svg)](https://tipply.pl/@Papajgejmer)
 
 ---
 
@@ -32,7 +33,7 @@ Szczegóły: [DISCLAIMER.md](DISCLAIMER.md), [LICENSE](LICENSE) oraz [THIRD_PART
 
 ## 🚀 Szybki start (3 kroki)
 
-1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v2.2.1.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
+1. **Pobierz:** Ściągnij **`VodkaBattlemage-Setup-v2.2.2.exe`** (oraz `SHA256SUMS.txt`) z zakładki [**Najnowsze wydanie (Latest Release)**](https://github.com/popeyexgamer-dev/vodka-battlemage/releases/latest).
 2. **Zainstaluj:** Uruchom instalator (instaluje się w katalogu użytkownika `%LOCALAPPDATA%\VodkaBattlemage`, bez uprawnień administratora).
 3. **Graj:**
    - Uruchom **Vodka Battlemage** z Pulpitu lub Menu Start.
